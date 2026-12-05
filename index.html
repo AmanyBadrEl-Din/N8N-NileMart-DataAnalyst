@@ -62,9 +62,10 @@ body.collapsed{grid-template-columns:68px 1fr}
 body.collapsed>aside{padding:14px 8px;align-items:center;gap:16px}
 body.collapsed>aside .coll{align-self:center;margin:0}
 body.collapsed>aside h1 .full,body.collapsed>aside h1 .sub2,body.collapsed>aside #chips,body.collapsed>aside #connsec h2,body.collapsed>aside #connsec label,body.collapsed>aside #connsec input,body.collapsed>aside .conn span,body.collapsed>aside #reset,body.collapsed>aside .nav .t{display:none}
-body.collapsed>aside h1 .short{display:block;font-size:20px;text-align:center}
-body.collapsed>aside .nav{padding:9px 0;width:46px;text-align:center}
-body.collapsed>aside .nav .ic{display:inline;font-weight:600}
+body.collapsed>aside h1 .short{display:flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:12px;background:var(--sail);color:var(--nile-d);font-size:17px;letter-spacing:.02em;box-shadow:0 2px 8px rgba(0,0,0,.25)}
+body.collapsed>aside .nav{padding:0;width:46px;height:44px;display:flex;align-items:center;justify-content:center}
+body.collapsed>aside .nav .ic{display:inline-flex}
+.nav .ic svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 body.collapsed>aside .conn{padding:8px;justify-content:center}
 @media(max-width:800px){.coll{display:none}}
 [hidden]{display:none!important}
@@ -79,7 +80,9 @@ body.collapsed>aside .conn{padding:8px;justify-content:center}
 .kpi{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;border-top:3px solid var(--nile)}
 .kpi:nth-child(even){border-top-color:var(--sail)}
 .kpi .l{font-size:13px;color:var(--mute)}.kpi .v small{font:500 12px "IBM Plex Sans";color:var(--mute)}.kpi .v{font:700 22px "Bricolage Grotesque",sans-serif;margin:2px 0}.kpi .n{font-size:12px;color:var(--mute)}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,470px),1fr));gap:14px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+@media(max-width:1000px){.grid{grid-template-columns:1fr}}
+.ainote{font-size:13px;color:var(--mute);background:var(--panel);border:1px dashed var(--line);border-radius:var(--r);padding:10px 14px;margin-top:14px}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:16px}
 .card.wide{grid-column:1/-1}
 .card h3{margin:0 0 2px;font:700 16px "Bricolage Grotesque",sans-serif}
@@ -159,9 +162,9 @@ table.dt th{font-weight:500;color:var(--mute);font-size:12px}
   <button class="coll" id="coll" aria-label="Collapse the sidebar" aria-expanded="true" title="Collapse or expand the sidebar">&#8249;</button>
   <h1><span class="full">Nile Mart Analyst</span><span class="short">NM</span><span class="sub2">Ask your sales data in plain language</span></h1>
   <nav aria-label="Pages">
-    <button class="nav" data-view="chat" aria-current="page" title="Assistant"><span class="t">Assistant</span><span class="ic">A</span></button>
-    <button class="nav" data-view="dash" title="Dashboard"><span class="t">Dashboard</span><span class="ic">D</span></button>
-    <button class="nav" data-view="schema" title="Workflow schema"><span class="t">Workflow schema</span><span class="ic">W</span></button>
+    <button class="nav" data-view="chat" aria-current="page" title="Assistant"><span class="t">Assistant</span><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9.5h8M8 12.5h5"/></svg></span></button>
+    <button class="nav" data-view="dash" title="Dashboard"><span class="t">Dashboard</span><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 20h16"/><path d="M7 16v-5M12 16V6M17 16v-8"/></svg></span></button>
+    <button class="nav" data-view="schema" title="Workflow schema"><span class="t">Workflow schema</span><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="7" height="5" rx="1.2"/><rect x="14" y="15" width="7" height="5" rx="1.2"/><path d="M6.5 9v3.5h11V15"/></svg></span></button>
   </nav>
   <section class="hide-m" id="chips">
     <h2>Try asking</h2>
@@ -225,7 +228,7 @@ table.dt th{font-weight:500;color:var(--mute);font-size:12px}
   <p class="secs">How orders flow and which customer groups are worth the most.</p>
   <div class="grid">
     <div class="card"><h3>Orders by status</h3><p class="cap">All orders placed in the period, every status</p><div class="cv"><canvas id="c-stat" role="img" aria-label="Orders by status"></canvas></div></div>
-    <div class="card"><h3>Customer segment analysis</h3><p class="cap" id="segcap">Completed orders by customer segment</p><div class="tw" id="segt"></div><div class="cv" style="height:170px;margin-top:10px"><canvas id="c-seg" role="img" aria-label="Average order value by customer segment"></canvas></div></div>
+    <div class="card"><h3>Customer segment analysis</h3><p class="cap" id="segcap">Completed orders by customer segment. The chart compares each group's share of customers with its share of revenue.</p><div class="tw" id="segt"></div><div class="cv" style="height:170px;margin-top:10px"><canvas id="c-seg" role="img" aria-label="Share of customers and share of revenue by customer segment"></canvas></div></div>
     <div class="card wide"><h3>Orders per month, compared with the previous month</h3><p class="cap" id="ocap">Completed orders</p><div class="cv"><canvas id="c-ord" role="img" aria-label="Completed orders per month"></canvas></div></div>
   </div>
 
@@ -235,9 +238,10 @@ table.dt th{font-weight:500;color:var(--mute);font-size:12px}
     <div class="card wide"><h3>Returns by month</h3><p class="cap" id="rmcap">Number of returns and money refunded, by the month the return was recorded</p><div class="cv"><canvas id="c-rmon" role="img" aria-label="Returns and refunds by month"></canvas></div></div>
     <div class="card"><h3>Refunds by category</h3><p class="cap" id="rccap">Money refunded in the period, by product category</p><div class="cv"><canvas id="c-rcat" role="img" aria-label="Refunds by category"></canvas></div></div>
     <div class="card"><h3>Return rate by product</h3><p class="cap" id="rpcap">Returned items ÷ items sold, products with at least 5 items sold</p><div class="cv"><canvas id="c-rprod" role="img" aria-label="Return rate by product"></canvas></div></div>
-    <div class="card"><h3>AI-detected return issues</h3><p class="cap" id="aicap">Most common issues found by the AI in return descriptions</p><div class="cv"><canvas id="c-ai" role="img" aria-label="AI-detected return issues"></canvas></div></div>
-    <div class="card"><h3>AI-detected issues by category</h3><p class="cap">Which product categories each issue belongs to</p><div class="cv"><canvas id="c-aicat" role="img" aria-label="AI-detected issues by product category"></canvas></div></div>
+    <div class="card" id="ai1"><h3>AI-detected return issues</h3><p class="cap" id="aicap">Most common issues found by the AI in return descriptions</p><div class="cv"><canvas id="c-ai" role="img" aria-label="AI-detected return issues"></canvas></div></div>
+    <div class="card" id="ai2"><h3>AI-detected issues by category</h3><p class="cap">Which product categories each issue belongs to</p><div class="cv"><canvas id="c-aicat" role="img" aria-label="AI-detected issues by product category"></canvas></div></div>
   </div>
+  <p class="ainote" id="ainote" hidden></p>
   <p class="note">Data comes from the five approved analytics views through a read-only database role, fetched by n8n. No customer names, emails, phone numbers or original return descriptions are included. The period buttons count back from the latest date in the data (not from today), and the three monthly charts always show the full data period. Returns are counted by the date the return was recorded, except return rate, which follows the original order date.</p>
 </main>
 <main class="page" id="v-schema" hidden>
@@ -398,7 +402,7 @@ document.querySelectorAll('.nav').forEach(b=>b.onclick=()=>show(b.dataset.view))
 // ---------- dashboard ----------
 const EGP=v=>Number(v||0).toLocaleString('en-US',{maximumFractionDigits:0})+' EGP';
 const NUM=v=>Number(v||0).toLocaleString('en-US');
-const K=v=>{v=Number(v||0);return v>=1e6?(v/1e6).toFixed(2)+'M':v>=1e3?Math.round(v/1e3)+'K':String(Math.round(v))};
+const K=v=>{v=Number(v||0);const a=Math.abs(v),t=x=>String(+x);return a>=1e6?(v%1e6===0?String(v/1e6):(v/1e6).toFixed(2))+'M':a>=1e4?Math.round(v/1e3)+'K':a>=1e3?t((v/1e3).toFixed(1))+'K':String(Math.round(v))};
 const LBL={font:{weight:'bold',size:11},color:'#10262b'};
 const COLORS=['#0f6b73','#d9a441','#5f9ea0','#b3412f','#8a6fb5','#7aa3a8','#c9a35a','#3d8a91'];
 const charts={};
@@ -473,19 +477,36 @@ function renderDash(d){
   // insights, all computed from the data that came back
   const L=[];
   if(has(d.categories)){
-    const tr=d.categories.reduce((a,x)=>a+Number(x.revenue),0)||1, t=d.categories[0];
-    let s=`<b>${esc(t.category)}</b> is the biggest category, ${(100*t.revenue/tr).toFixed(0)}% of revenue.`;
-    const withM=d.categories.filter(x=>x.profit!=null&&Number(x.revenue)>0).map(x=>({...x,m:100*x.profit/x.revenue})).sort((a,b)=>b.m-a.m);
-    if(withM.length>1) s+=` Highest margin: <b>${esc(withM[0].category)}</b> (${withM[0].m.toFixed(1)}%); lowest: <b>${esc(withM[withM.length-1].category)}</b> (${withM[withM.length-1].m.toFixed(1)}%).`;
-    L.push(s);
+    const cs=d.categories.map(x=>({...x,revenue:Number(x.revenue),profit:x.profit==null?null:Number(x.profit)}));
+    const tr=cs.reduce((a,x)=>a+x.revenue,0)||1;
+    const bySales=[...cs].sort((a,b)=>b.revenue-a.revenue)[0];
+    const withM=cs.filter(x=>x.profit!=null&&x.revenue>0).map(x=>({...x,m:100*x.profit/x.revenue}));
+    const mOf=c=>withM.find(x=>x.category===c.category);
+    if(withM.length>1){
+      const byProfit=[...withM].sort((a,b)=>b.profit-a.profit)[0], byM=[...withM].sort((a,b)=>b.m-a.m)[0], s0=mOf(bySales);
+      let s;
+      if(byProfit.category!==bySales.category){
+        s=`<b>${esc(byProfit.category)}</b> makes the most profit (${K(byProfit.profit)} EGP) even though <b>${esc(bySales.category)}</b> sells more (${K(bySales.revenue)} vs ${K(byProfit.revenue)} EGP). ${esc(bySales.category)} keeps only ${s0.m.toFixed(1)}% of its sales as profit, ${esc(byProfit.category)} keeps ${byProfit.m.toFixed(1)}%.`;
+      }else{
+        s=`<b>${esc(bySales.category)}</b> leads both sales (${(100*bySales.revenue/tr).toFixed(0)}% of revenue) and profit (${K(bySales.profit)} EGP), keeping ${s0.m.toFixed(1)}% of its sales as profit.`;
+      }
+      if(byM.category!==byProfit.category&&byM.category!==bySales.category) s+=` Best margin: <b>${esc(byM.category)}</b>, which keeps ${byM.m.toFixed(1)}% of its sales as profit.`;
+      L.push(s);
+    }else L.push(`<b>${esc(bySales.category)}</b> is the biggest category, ${(100*bySales.revenue/tr).toFixed(0)}% of revenue.`);
   }
   if(has(d.segments)&&d.segments.length>1){
-    const tr=d.segments.reduce((a,x)=>a+Number(x.revenue),0)||1, to=d.segments.reduce((a,x)=>a+Number(x.orders),0)||1;
-    const v=d.segments.find(x=>x.segment==='VIP');
-    if(v) L.push(`<b>VIP</b> customers place ${(100*v.orders/to).toFixed(0)}% of orders but bring ${(100*v.revenue/tr).toFixed(0)}% of revenue (average order ${EGP(v.orders?v.revenue/v.orders:0)}).`);
+    const tr=d.segments.reduce((a,x)=>a+Number(x.revenue),0)||1, tc=d.segments.reduce((a,x)=>a+Number(x.customers||0),0);
+    const v=d.segments.find(x=>x.segment==='VIP'), o=d.segments.filter(x=>x.segment!=='VIP');
+    if(v&&tc&&v.customers){
+      const oc=o.reduce((a,x)=>a+Number(x.customers||0),0), oo=o.reduce((a,x)=>a+Number(x.orders),0);
+      let s=`<b>${NUM(v.customers)} VIP customers</b> (${(100*v.customers/tc).toFixed(0)}% of customers) bring <b>${(100*v.revenue/tr).toFixed(0)}% of revenue</b>`;
+      if(oc) s+=`, ordering about ${Math.round(v.orders/v.customers)} times each versus ${Math.round(oo/oc)} for other customers`;
+      L.push(s+'.');
+    }else if(v) L.push(`<b>VIP</b> customers bring ${(100*v.revenue/tr).toFixed(0)}% of revenue.`);
   }
   if(has(d.refunds_by_category)){
-    const r0=d.refunds_by_category[0]; let s=`<b>${esc(r0.category)}</b> has the highest refunds: ${EGP(r0.refunds)} across ${NUM(r0.returns)} returns.`;
+    const r0=d.refunds_by_category[0], rt=d.refunds_by_category.reduce((a,x)=>a+Number(x.refunds),0)||1;
+    let s=`<b>${esc(r0.category)}</b> causes <b>${(100*r0.refunds/rt).toFixed(0)}% of all refunds</b> (${EGP(r0.refunds)} of ${EGP(rt)}, ${NUM(r0.returns)} returns).`;
     if(has(d.ai_issues)) s+=` The most common AI-detected issue is <b>${esc(pretty(d.ai_issues[0].issue))}</b> (${NUM(d.ai_issues[0].count)} mentions).`;
     L.push(s);
   }
@@ -499,17 +520,19 @@ function renderDash(d){
   if(window.ChartDataLabels){Chart.register(ChartDataLabels);Chart.defaults.set('plugins.datalabels',{display:false});}
   Chart.defaults.font.family='IBM Plex Sans, system-ui, sans-serif'; Chart.defaults.color='#5d7378';
   const money=c=>({callbacks:{label:t=>t.dataset.label+': '+EGP(t.parsed.y??t.parsed.x??t.parsed)}});
-  draw('c-month',{type:'bar',data:{labels,datasets:[{label:'Revenue',data:m.map(x=>x.revenue),backgroundColor:'#0f6b73',order:2,datalabels:{display:true,anchor:'end',align:'start',color:'#fff',font:{weight:'bold',size:10},formatter:K}},{type:'line',label:'Gross profit',data:m.map(x=>x.profit),borderColor:'#d9a441',backgroundColor:'#d9a441',tension:.25,order:1,datalabels:{display:true,align:'top',color:'#8a5d00',backgroundColor:'#fff',borderRadius:3,padding:2,font:{weight:'bold',size:10},formatter:K}}]},options:{maintainAspectRatio:false,plugins:{legend:{position:'bottom'},tooltip:money()},scales:{y:{beginAtZero:true,ticks:{callback:v=>Number(v).toLocaleString('en-US')},title:{display:true,text:'EGP'}}}}});
+  const isPart=i=>(first&&i===0)||(last&&i===m.length-1);
+  if(first||last) $('mcap').textContent+=' Partial months are shown in a lighter colour.';
+  draw('c-month',{type:'bar',data:{labels,datasets:[{label:'Revenue',data:m.map(x=>x.revenue),backgroundColor:m.map((_,i)=>isPart(i)?'#8fbcc0':'#0f6b73'),order:2,datalabels:{display:true,anchor:'end',align:'start',color:'#fff',font:{weight:'bold',size:10},formatter:K}},{type:'line',label:'Gross profit',data:m.map(x=>x.profit),borderColor:'#d9a441',backgroundColor:'#d9a441',tension:.25,order:1,datalabels:{display:true,align:'top',color:'#8a5d00',backgroundColor:'#fff',borderRadius:3,padding:2,font:{weight:'bold',size:10},formatter:K}}]},options:{maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{generateLabels:c=>Chart.defaults.plugins.legend.labels.generateLabels(c).map(l=>l.text==='Revenue'?{...l,fillStyle:'#0f6b73',strokeStyle:'#0f6b73'}:l)}},tooltip:money()},scales:{y:{beginAtZero:true,ticks:{callback:v=>Number(v).toLocaleString('en-US')},title:{display:true,text:'EGP'}}}}});
   if(has(d.categories)){
     draw('c-cat',{type:'doughnut',data:{labels:d.categories.map(x=>x.category),datasets:[{data:d.categories.map(x=>x.revenue),backgroundColor:COLORS,borderWidth:1}]},options:{maintainAspectRatio:false,plugins:{legend:{position:'right'},tooltip:{callbacks:{label:t=>t.label+': '+EGP(t.parsed)}},datalabels:{display:c=>{const a=c.dataset.data.reduce((p,q)=>p+Number(q),0);return Number(c.dataset.data[c.dataIndex])/a>=.04},color:'#fff',font:{weight:'bold',size:12},formatter:(v,c)=>{const a=c.dataset.data.reduce((p,q)=>p+Number(q),0);return (100*v/a).toFixed(0)+'%'}}}}});
   }else noData('c-cat','No completed orders in this period.');
   if(has(d.categories)&&d.categories[0].profit!=null){
     const cs=[...d.categories].sort((a,b)=>b.revenue-a.revenue), mg=x=>x.revenue?100*x.profit/x.revenue:0;
-    $('pcap').textContent='Revenue and gross profit by category. The label on each profit bar is the profit margin (profit ÷ revenue).';
+    $('pcap').textContent='Revenue (grey) and gross profit (teal) by category. The percentage after the profit is the margin: how much of each sale is kept as profit.';
     draw('c-prof',{type:'bar',data:{labels:cs.map(x=>x.category),datasets:[
-      {label:'Revenue',data:cs.map(x=>x.revenue),backgroundColor:'#9fb8bc',datalabels:{display:true,anchor:'end',align:'end',color:'#5d7378',font:{weight:'bold',size:10},formatter:K}},
-      {label:'Gross profit',data:cs.map(x=>x.profit),backgroundColor:'#0f6b73',datalabels:{display:true,anchor:'end',align:'end',color:'#0a4d54',font:{weight:'bold',size:10},formatter:(v,c)=>[K(v),mg(cs[c.dataIndex]).toFixed(0)+'%']}}]},
-      options:{maintainAspectRatio:false,layout:{padding:{top:30}},plugins:{legend:{position:'bottom'},tooltip:{callbacks:{label:t=>t.dataset.label+': '+EGP(t.parsed.y),afterBody:it=>'Profit margin: '+mg(cs[it[0].dataIndex]).toFixed(1)+'%'}}},scales:{y:{beginAtZero:true,grace:'10%',ticks:{callback:v=>K(v)}}}}});
+      {label:'Revenue',data:cs.map(x=>x.revenue),backgroundColor:'#b9cdd0',barPercentage:.9,categoryPercentage:.8,datalabels:{display:true,anchor:'end',align:'end',color:'#5d7378',font:{weight:'bold',size:10},formatter:K}},
+      {label:'Gross profit',data:cs.map(x=>x.profit),backgroundColor:'#0f6b73',barPercentage:.9,categoryPercentage:.8,datalabels:{display:true,anchor:'end',align:'end',color:'#0a4d54',font:{weight:'bold',size:10},formatter:(v,c)=>K(v)+' · '+mg(cs[c.dataIndex]).toFixed(0)+'%'}}]},
+      options:{indexAxis:'y',maintainAspectRatio:false,layout:{padding:{right:16}},plugins:{legend:{position:'bottom'},tooltip:{callbacks:{label:t=>t.dataset.label+': '+EGP(t.parsed.x),afterBody:it=>'Profit margin: '+mg(cs[it[0].dataIndex]).toFixed(1)+'%'}}},scales:{x:{beginAtZero:true,grace:'22%',ticks:{callback:v=>K(v)}},y:{grid:{display:false}}}}});
   }else noData('c-prof',old?'Update workflow 05 to see profitability by category.':'No completed orders in this period.');
   if(has(d.products)){
     draw('c-prod',{type:'bar',data:{labels:d.products.map(x=>x.product_name),datasets:[{label:'Revenue',data:d.products.map(x=>x.revenue),backgroundColor:'#0f6b73'}]},options:{indexAxis:'y',maintainAspectRatio:false,layout:{padding:{right:16}},plugins:{legend:{display:false},tooltip:{callbacks:{label:t=>EGP(t.parsed.x)}},datalabels:{display:true,anchor:'end',align:'end',...LBL,formatter:K}},scales:{x:{beginAtZero:true,grace:'18%',ticks:{callback:v=>K(v)}}}}});
@@ -528,26 +551,30 @@ function renderDash(d){
     const tr=d.segments.reduce((a,x)=>a+Number(x.revenue),0)||1, mx=Math.max(...d.segments.map(x=>x.revenue))||1;
     const av=x=>x.orders?x.revenue/x.orders:0;
     $('segt').innerHTML='<table class="dt"><thead><tr><th>Segment</th><th>Revenue (EGP)</th><th>Share</th><th>Orders</th><th>Avg order (EGP)</th><th>Customers</th></tr></thead><tbody>'+d.segments.map(x=>`<tr><td><b>${esc(x.segment)}</b></td><td>${NUM(Math.round(x.revenue))}</td><td>${(100*x.revenue/tr).toFixed(1)}%</td><td>${NUM(x.orders)}</td><td>${NUM(Math.round(av(x)))}</td><td>${NUM(x.customers)}</td></tr>`).join('')+'</tbody></table>';
-    draw('c-seg',{type:'bar',data:{labels:d.segments.map(x=>x.segment),datasets:[{label:'Average order value',data:d.segments.map(av),backgroundColor:['#0f6b73','#d9a441','#5f9ea0']}]},options:{indexAxis:'y',maintainAspectRatio:false,layout:{padding:{right:50}},plugins:{legend:{display:false},tooltip:{callbacks:{label:t=>'Average order value: '+EGP(t.parsed.x)}},datalabels:{display:true,anchor:'end',align:'end',...LBL,formatter:v=>EGP(v)}},scales:{x:{beginAtZero:true,grace:'25%',ticks:{callback:v=>K(v)}}}}});
+    const tc=d.segments.reduce((a,x)=>a+Number(x.customers||0),0);
+    const sets=[];
+    if(tc) sets.push({label:'Share of customers',data:d.segments.map(x=>100*Number(x.customers||0)/tc),backgroundColor:'#d9a441'});
+    sets.push({label:'Share of revenue',data:d.segments.map(x=>100*x.revenue/tr),backgroundColor:'#0f6b73'});
+    draw('c-seg',{type:'bar',data:{labels:d.segments.map(x=>x.segment),datasets:sets},options:{indexAxis:'y',maintainAspectRatio:false,layout:{padding:{right:16}},plugins:{legend:{position:'bottom',labels:{boxWidth:12}},tooltip:{callbacks:{label:t=>t.dataset.label+': '+t.parsed.x.toFixed(1)+'%'}},datalabels:{display:true,anchor:'end',align:'end',...LBL,formatter:v=>v.toFixed(0)+'%'}},scales:{x:{beginAtZero:true,max:100,ticks:{callback:v=>v+'%'}},y:{grid:{display:false}}}}});
   }else{
     $('segt').innerHTML='';
     noData('c-seg',old?'Update workflow 05 to see customer segments.':'No completed orders in this period.');
   }
-  const ord=m.map(x=>Number(x.orders)), prevO=ord.map((v,i)=>i?ord[i-1]:null);
-  $('ocap').textContent='Completed orders, full data period. Each month (teal) sits next to the month before it (grey). ▲ green = more orders than the previous month, ▼ red = fewer.'+((first||last)?' The first and last months are partial, so their change is not a fair comparison.':'');
+  const ord=m.map(x=>Number(x.orders));
+  const chg=i=>(i>0&&!isPart(i)&&!isPart(i-1)&&ord[i-1])?100*(ord[i]-ord[i-1])/ord[i-1]:null;
+  $('ocap').textContent='Completed orders, full data period. Under each number: ▲ green = more orders than the month before, ▼ red = fewer.'+((first||last)?' Partial months are grey and show no change, because comparing a part of a month with a full month is not fair.':'');
   draw('c-ord',{type:'bar',data:{labels,datasets:[
-    {label:'Previous month',data:prevO,backgroundColor:'#9fb8bc',datalabels:{display:c=>c.dataset.data[c.dataIndex]!=null,anchor:'end',align:'end',color:'#5d7378',font:{weight:'bold',size:10},formatter:v=>NUM(v)}},
-    {label:'This month',data:ord,backgroundColor:'#0f6b73',datalabels:{display:true,anchor:'end',align:'end',font:{weight:'bold',size:10},color:c=>{const i=c.dataIndex;if(!i||!prevO[i])return '#10262b';return ord[i]>=prevO[i]?'#1b7f3b':'#b3261e'},formatter:(v,c)=>{const i=c.dataIndex;if(!i||!prevO[i])return NUM(v);const p=100*(v-prevO[i])/prevO[i];return [NUM(v),(p>=0?'▲ +':'▼ ')+p.toFixed(1)+'%']}}}
-  ]},options:{maintainAspectRatio:false,layout:{padding:{top:34}},plugins:{legend:{position:'bottom'},tooltip:{callbacks:{afterBody:items=>{const i=items[0].dataIndex;if(!i)return 'No earlier month to compare.';const p=100*(ord[i]-prevO[i])/prevO[i];return 'Change vs previous month: '+(p>=0?'+':'')+p.toFixed(1)+'%'}}}},scales:{y:{beginAtZero:true,grace:'12%'}}}});
+    {label:'Completed orders',data:ord,backgroundColor:ord.map((_,i)=>isPart(i)?'#b9cdd0':'#0f6b73'),datalabels:{display:true,anchor:'end',align:'end',font:{weight:'bold',size:10},textAlign:'center',color:c=>{const p=chg(c.dataIndex);return p==null?'#5d7378':p>=0?'#1b7f3b':'#b3261e'},formatter:(v,c)=>{const p=chg(c.dataIndex);if(isPart(c.dataIndex))return [NUM(v),'partial'];return p==null?NUM(v):[NUM(v),(p>=0?'▲ +':'▼ ')+p.toFixed(1)+'%']}}}
+  ]},options:{maintainAspectRatio:false,layout:{padding:{top:34}},plugins:{legend:{display:false},tooltip:{callbacks:{afterBody:items=>{const i=items[0].dataIndex;if(isPart(i))return 'Partial month: only part of the month is in the data.';const p=chg(i);if(p==null)return 'No full earlier month to compare.';return 'Change vs previous month: '+(p>=0?'+':'')+p.toFixed(1)+'%'}}}},scales:{y:{beginAtZero:true,grace:'12%'},x:{grid:{display:false}}}}});
 
   // returns and quality
   if(has(d.returns_monthly)){
     const rm=d.returns_monthly;
     $('rmcap').textContent='Number of returns (bars) and money refunded (line), by the month the return was recorded. Full data period'+((first||last)?'. The first and last months are partial.':'.');
     draw('c-rmon',{type:'bar',data:{labels:rm.map(x=>x.month),datasets:[
-      {label:'Returns',data:rm.map(x=>x.returns),backgroundColor:'#b3412f',yAxisID:'y',order:2,datalabels:{display:true,anchor:'end',align:'start',color:'#fff',font:{weight:'bold',size:10},formatter:v=>NUM(v)}},
+      {label:'Returns',data:rm.map(x=>x.returns),backgroundColor:'#b3412f',yAxisID:'y',order:2,datalabels:{display:true,anchor:'start',align:'end',offset:6,color:'#fff',font:{weight:'bold',size:11},formatter:v=>NUM(v)}},
       {type:'line',label:'Refunded (EGP)',data:rm.map(x=>x.refunds),borderColor:'#d9a441',backgroundColor:'#d9a441',tension:.25,yAxisID:'y1',order:1,datalabels:{display:true,align:'top',color:'#8a5d00',backgroundColor:'#fff',borderRadius:3,padding:2,font:{weight:'bold',size:10},formatter:K}}]},
-      options:{maintainAspectRatio:false,plugins:{legend:{position:'bottom'},tooltip:{callbacks:{label:t=>t.dataset.label+': '+(t.datasetIndex?EGP(t.parsed.y):NUM(t.parsed.y))}}},scales:{y:{beginAtZero:true,title:{display:true,text:'Returns'}},y1:{position:'right',beginAtZero:true,grid:{drawOnChartArea:false},title:{display:true,text:'EGP'},ticks:{callback:v=>K(v)}}}}});
+      options:{maintainAspectRatio:false,plugins:{legend:{position:'bottom'},tooltip:{callbacks:{label:t=>t.dataset.label+': '+(t.datasetIndex?EGP(t.parsed.y):NUM(t.parsed.y))}}},layout:{padding:{top:16}},scales:{y:{beginAtZero:true,grace:'15%',title:{display:true,text:'Returns'}},y1:{position:'right',beginAtZero:true,grace:'15%',grid:{drawOnChartArea:false},title:{display:true,text:'EGP'},ticks:{callback:v=>K(v)}}}}});
   }else noData('c-rmon',old?'Update workflow 05 to see returns by month.':'No returns recorded.');
   if(has(d.refunds_by_category)){
     const rc=d.refunds_by_category;
@@ -558,7 +585,9 @@ function renderDash(d){
     $('rpcap').textContent='Highest return rates: returned items ÷ items sold, for orders placed in the period. Products with at least 5 items sold and at least 1 return.';
     draw('c-rprod',{type:'bar',data:{labels:rr.map(x=>x.product_name),datasets:[{label:'Return rate',data:rr.map(x=>x.rate),backgroundColor:'#b3412f'}]},options:{indexAxis:'y',maintainAspectRatio:false,layout:{padding:{right:16}},plugins:{legend:{display:false},tooltip:{callbacks:{label:t=>{const x=rr[t.dataIndex];return x.rate+'% ('+NUM(x.returned)+' of '+NUM(x.items)+' items returned)'}}},datalabels:{display:true,anchor:'end',align:'end',...LBL,formatter:v=>v+'%'}},scales:{x:{beginAtZero:true,grace:'18%',ticks:{callback:v=>v+'%'}}}}});
   }else noData('c-rprod',old?'Update workflow 05 to see return rates.':'No product has enough sales and returns in this period.');
-  const cov=d.ai_coverage;
+  const cov=d.ai_coverage, noAI=!old&&!has(d.ai_issues)&&!has(d.ai_issues_by_category);
+  $('ai1').hidden=noAI; $('ai2').hidden=noAI; $('ainote').hidden=!noAI;
+  if(noAI) $('ainote').textContent='AI-detected return issues will appear here once the AI has analysed the return descriptions.'+(cov&&cov.total_returns?` Right now ${NUM(cov.with_insights)} of ${NUM(cov.total_returns)} returns in this period have AI results.`:'');
   if(has(d.ai_issues)){
     const ai=d.ai_issues, pc=v=>{v=Number(v);return v<=1?v*100:v};
     $('aicap').textContent='Issues the AI found in return descriptions (only validated, privacy-checked results).'+(cov?` Available for ${NUM(cov.with_insights)} of ${NUM(cov.total_returns)} returns in the period (${cov.total_returns?(100*cov.with_insights/cov.total_returns).toFixed(0):0}%).`:'');
