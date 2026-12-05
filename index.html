@@ -48,12 +48,52 @@ textarea:focus,button:focus-visible,input:focus-visible,summary:focus-visible{ou
 .send:disabled{opacity:.5;cursor:wait}
 @media(max-width:800px){body{grid-template-columns:1fr;grid-template-rows:auto 1fr}aside{flex-direction:row;flex-wrap:wrap;padding:14px}main{height:auto;min-height:70vh}.hide-m{display:none}}
 @media(prefers-reduced-motion:reduce){.dots i{animation:none}}
+
+nav{display:flex;flex-direction:column;gap:6px}
+.nav{background:none;border:1px solid transparent;color:#e8f3f4;text-align:left;padding:9px 12px;border-radius:var(--r);font:inherit;font-size:15px;cursor:pointer}
+.nav:hover{background:rgba(255,255,255,.1)}
+.nav[aria-current="page"]{background:rgba(255,255,255,.16);border-color:rgba(255,255,255,.3);font-weight:500}
+[hidden]{display:none!important}
+.page{display:block;height:100vh;overflow:auto;padding:28px clamp(16px,4vw,48px) 48px;min-width:0}
+.page h2{font-size:26px;margin-bottom:4px}
+.sub{color:var(--mute);margin:0 0 16px;font-size:15px}
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:10px 14px;font-size:14px;margin-bottom:18px}
+.bar b{font-weight:500}.ok{color:#1b7f3b}.warn{color:var(--bad)}
+.btn{background:var(--nile);color:#fff;border:0;border-radius:8px;padding:7px 14px;font:500 14px "IBM Plex Sans";cursor:pointer;margin-left:auto}
+.btn:disabled{opacity:.5;cursor:wait}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:18px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;border-top:3px solid var(--nile)}
+.kpi:nth-child(even){border-top-color:var(--sail)}
+.kpi .l{font-size:13px;color:var(--mute)}.kpi .v{font:700 24px "Bricolage Grotesque",sans-serif;margin:2px 0}.kpi .n{font-size:12px;color:var(--mute)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:16px}
+.card.wide{grid-column:1/-1}
+.card h3{margin:0 0 2px;font:700 16px "Bricolage Grotesque",sans-serif}
+.card .cap{font-size:12px;color:var(--mute);margin:0 0 10px}
+.cv{position:relative;height:280px}.card.wide .cv{height:320px}
+.note{font-size:12px;color:var(--mute);margin-top:14px}
+.msgbox{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;margin-bottom:14px}
+.msgbox.err{border-color:var(--bad)}
+.schema{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:12px;overflow-x:auto}
+.schema svg{min-width:760px;width:100%;aspect-ratio:1000/468;height:auto;display:block}
+.wf{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px;margin-top:16px}
+.wf .card h3{font-size:15px}.wf p{margin:4px 0 10px;font-size:14px;color:var(--mute)}
+.chain{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;font-size:12px}
+.chain span{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:3px 7px}
+.chain i{font-style:normal;color:var(--mute)}
+.layers{margin:16px 0 0;padding-left:20px;font-size:14px}.layers li{margin-bottom:4px}
+@media(max-width:800px){.page{height:auto;overflow:visible}nav{flex-direction:row;flex-wrap:wrap}}
 </style>
 </head>
 <body>
 <aside>
   <h1>Nile Mart Analyst<span>Ask your sales data in plain language</span></h1>
-  <section class="hide-m">
+  <nav aria-label="Pages">
+    <button class="nav" data-view="chat" aria-current="page">Assistant</button>
+    <button class="nav" data-view="dash">Dashboard</button>
+    <button class="nav" data-view="schema">Workflow schema</button>
+  </nav>
+  <section class="hide-m" id="chips">
     <h2>Try asking</h2>
     <button class="chip">What were our total sales last month?</button>
     <button class="chip">Top 5 products by revenue this year</button>
@@ -63,17 +103,54 @@ textarea:focus,button:focus-visible,input:focus-visible,summary:focus-visible{ou
   <section>
     <h2>Connection</h2>
     <label for="url">n8n webhook URL</label>
-    <input id="url" placeholder="https://your-name.ngrok-free.dev/webhook/nile-analyst" autocomplete="off">
+    <input id="url" placeholder="https://bullion-unmade-blatantly.ngrok-free.dev/webhook/nile-dashboard" autocomplete="off">
   </section>
   <button class="link" id="reset">Start a new conversation</button>
 </aside>
-<main>
+<main id="chat-main">
   <div id="log" aria-live="polite"></div>
   <form id="f">
     <textarea id="q" rows="1" maxlength="500" placeholder="Ask about sales, products, customers..." aria-label="Your question"></textarea>
     <button class="send" id="go">Ask</button>
   </form>
 </main>
+<main class="page" id="v-dash" hidden>
+  <h2>Sales dashboard</h2>
+  <p class="sub">Live figures from the Nile Mart database. Revenue and profit count completed orders only, shipping excluded. Amounts in EGP.</p>
+  <div class="bar" id="dbar"><span>Not loaded yet.</span><button class="btn" id="dref">Refresh</button></div>
+  <div id="dmsg"></div>
+  <div class="kpis" id="kpis"></div>
+  <div class="grid">
+    <div class="card wide"><h3>Revenue and profit by month</h3><p class="cap" id="mcap">Completed orders</p><div class="cv"><canvas id="c-month" role="img" aria-label="Revenue and gross profit by month"></canvas></div></div>
+    <div class="card"><h3>Revenue by category</h3><p class="cap">Share of completed-order revenue</p><div class="cv"><canvas id="c-cat" role="img" aria-label="Revenue by category"></canvas></div></div>
+    <div class="card"><h3>Top 8 products</h3><p class="cap">By revenue, completed orders</p><div class="cv"><canvas id="c-prod" role="img" aria-label="Top products by revenue"></canvas></div></div>
+    <div class="card"><h3>Orders by status</h3><p class="cap">All orders, every status</p><div class="cv"><canvas id="c-stat" role="img" aria-label="Orders by status"></canvas></div></div>
+    <div class="card"><h3>Orders per month</h3><p class="cap">Completed orders</p><div class="cv"><canvas id="c-ord" role="img" aria-label="Completed orders per month"></canvas></div></div>
+  </div>
+  <p class="note">Data comes from the five approved analytics views through a read-only database role. No customer names, emails or phone numbers are included.</p>
+</main>
+<main class="page" id="v-schema" hidden>
+  <h2>Workflow schema</h2>
+  <p class="sub">How a question travels from this website to the database and back.</p>
+  <div class="schema"><svg viewBox="0 0 1000 468" role="img" aria-labelledby="schT schD" xmlns="http://www.w3.org/2000/svg" font-family="IBM Plex Sans,system-ui,sans-serif"><title id="schT">Workflow schema</title><desc id="schD">Website sends the question to the Main Analyst workflow. The AI agent calls the Safe SQL Runner workflow, which checks the query and reads five safe views in Supabase. Answers and errors are logged to the audit table.</desc><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#5d7378"/></marker></defs><rect x="20" y="8" width="260" height="40" rx="8" fill="#e3edf7" stroke="#2f5d8a" stroke-width="1.5"/><text x="150.0" y="25.0" text-anchor="middle" font-size="11" font-weight="600" fill="#10262b">Website (GitHub Pages)</text><text x="150.0" y="41.0" text-anchor="middle" font-size="10" fill="#5d7378">Chat, Dashboard, Workflow schema</text><rect x="8" y="60" width="984" height="172" rx="12" fill="#ffffff" stroke="#d5e0e2"/><text x="22" y="80" font-size="11" font-weight="700" fill="#0a4d54" letter-spacing=".04em">WORKFLOW 02: MAIN ANALYST</text><rect x="20" y="92" width="120" height="48" rx="8" fill="#e3edf7" stroke="#2f5d8a" stroke-width="1.5"/><text x="80.0" y="113.0" text-anchor="middle" font-size="11" font-weight="600" fill="#10262b">Webhook</text><text x="80.0" y="129.0" text-anchor="middle" font-size="10" fill="#5d7378">Webhook</text><rect x="161" y="92" width="120" height="48" rx="8" fill="#eef1f2" stroke="#5d7378" stroke-width="1.5"/><text x="221.0" y="113.0" text-anchor="middle" font-size="11" font-weight="600" fill="#10262b">Prepare Input</text><text x="221.0" y="129.0" text-anchor="middle" font-size="10" fill="#5d7378">Code</text><rect x="302" y="92" width="120" height="48" rx="8" fill="#dff0f1" stroke="#0f6b73" stroke-width="1.5"/><text x="362.0" y="113.0" text-anchor="middle" font-size="11" font-weight="600" fill="#10262b">Get Schema</text><text x="362.0" y="129.0" text-anchor="middle" font-size="10" fill="#5d7378">Postgres (reads)</text><rect x="443" y="92" width="120" height="48" rx="8" fill="#eef1f2" stroke="#5d7378" stroke-width="1.5"/><text x="503.0" y="113.0" text-anchor="middle" font-size="11" font-weight="600" fill="#10262b">Build Schema Context</text><text x="503.0" y="129.0" text-anchor="middle" font-size="10" fill="#5d7378">Code</text><rect x="584" y="92" width="120" height="48" rx="8" fill="#ece6f6" stroke="#6b4fa0" stroke-width="1.5"/><text x="644.0" y="113.0" text-anchor="middle" font-size="11" font-weight="600" fill="#10262b">AI Data Analyst</text><text x="644.0" y="129.0" text-anchor="middle" font-size="10" fill="#5d7378">AI Agent</text><rect x="725" y="92" width="120" height="48" rx="8" fill="#eef1f2" stroke="#5d7378" stroke-width="1.5"/><text x="785.0" y="113.0" text-anchor="middle" font-size="11" font-weight="600" fill="#10262b">Format Response</text><text x="785.0" y="129.0" text-anchor="middle" font-size="10" fill="#5d7378">Code (adds chart)</text><rect x="866" y="92" width="120" height="48" rx="8" fill="#e3edf7" stroke="#2f5d8a" stroke-width="1.5"/><text x="926.0" y="113.0" text-anchor="middle" font-size="11" font-weight="600" fill="#10262b">Respond Success</text><text x="926.0" y="129.0" text-anchor="middle" font-size="10" fill="#5d7378">Respond to Webhook</text><path d="M80,48 L80,92" fill="none" stroke="#5d7378" stroke-width="1.5"  marker-end="url(#ah)"/><path d="M140,116 L161,116" fill="none" stroke="#5d7378" stroke-width="1.5"  marker-end="url(#ah)"/><path d="M281,116 L302,116" fill="none" stroke="#5d7378" stroke-width="1.5"  marker-end="url(#ah)"/><path d="M422,116 L443,116" fill="none" stroke="#5d7378" stroke-width="1.5"  marker-end="url(#ah)"/><path d="M563,116 L584,116" fill="none" stroke="#5d7378" stroke-width="1.5"  marker-end="url(#ah)"/><path d="M704,116 L725,116" fill="none" stroke="#5d7378" stroke-width="1.5"  marker-end="url(#ah)"/><path d="M845,116 L866,116" fill="none" stroke="#5d7378" stroke-width="1.5"  marker-end="url(#ah)"/><rect x="20" y="170" width="120" height="48" rx="8" fill="#fbefd3" stroke="#b07d12" stroke-width="1.5"/><text x="80.0" y="191.0" text-anchor="middle" font-size="11" font-weight="600" fill="#10262b">Log Agent Error</text><text x="80.0" y="207.0" text-anchor="middle" font-size="10" fill="#5d7378">Postgres (log)</text><rect x="161" y="170" width="120" height="48" rx="8" fill="#e3edf7" stroke="#2f5d8a" stroke-width="1.5"/><text x="221.0" y="191.0" text-anchor="middle" font-size="11" font-weight="600" fill="#10262b">Respond Error</text><text x="221.0" y="207.0" text-anchor="middle" font-size="10" fill="#5d7378">Respond to Webhook</text><rect x="302" y="170" width="120" height="48" rx="8" fill="#eef1f2" stroke="#5d7378" stroke-width="1.5"/><text x="362.0" y="191.0" text-anchor="middle" font-size="11" font-weight="600" fill="#10262b">Build Friendly Error</text><text x="362.0" y="207.0" text-anchor="middle" font-size="10" fill="#5d7378">Code</text><rect x="443" y="170" width="120" height="48" rx="8" fill="#ece6f6" stroke="#6b4fa0" stroke-width="1.5"/><text x="503.0" y="191.0" text-anchor="middle" font-size="11" font-weight="600" fill="#10262b">Groq Chat Model</text><text x="503.0" y="207.0" text-anchor="middle" font-size="10" fill="#5d7378">llama-3.3-70b</text><rect x="584" y="170" width="120" height="48" rx="8" fill="#ece6f6" stroke="#6b4fa0" stroke-width="1.5"/><text x="644.0" y="191.0" text-anchor="middle" font-size="11" font-weight="600" fill="#10262b">Chat Memory</text><text x="644.0" y="207.0" text-anchor="middle" font-size="10" fill="#5d7378">Simple Memory</text><rect x="725" y="170" width="120" height="48" rx="8" fill="#ece6f6" stroke="#6b4fa0" stroke-width="1.5"/><text x="785.0" y="191.0" text-anchor="middle" font-size="11" font-weight="600" fill="#10262b">run_sql</text><text x="785.0" y="207.0" text-anchor="middle" font-size="10" fill="#5d7378">Call n8n Workflow Tool</text><rect x="866" y="170" width="120" height="48" rx="8" fill="#fbefd3" stroke="#b07d12" stroke-width="1.5"/><text x="926.0" y="191.0" text-anchor="middle" font-size="11" font-weight="600" fill="#10262b">Log to Audit Table</text><text x="926.0" y="207.0" text-anchor="middle" font-size="10" fill="#5d7378">Postgres (log)</text><path d="M590,140 L362,170" fill="none" stroke="#5d7378" stroke-width="1.5"  marker-end="url(#ah)"/><text x="440" y="150" font-size="10" fill="#5d7378">on error</text><path d="M302,194 L281,194" fill="none" stroke="#5d7378" stroke-width="1.5"  marker-end="url(#ah)"/><path d="M362,218 L362,226 L80,226 L80,218" fill="none" stroke="#5d7378" stroke-width="1.5"  marker-end="url(#ah)"/><path d="M503,170 L620,140" fill="none" stroke="#5d7378" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#ah)"/><path d="M644,170 L644,140" fill="none" stroke="#5d7378" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#ah)"/><path d="M785,170 L668,140" fill="none" stroke="#5d7378" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#ah)"/><path d="M835,140 L900,170" fill="none" stroke="#5d7378" stroke-width="1.5"  marker-end="url(#ah)"/><rect x="8" y="244" width="984" height="160" rx="12" fill="#ffffff" stroke="#d5e0e2"/><text x="22" y="264" font-size="11" font-weight="700" fill="#0a4d54" letter-spacing=".04em">WORKFLOW 01: SAFE SQL RUNNER (called by the agent)</text><rect x="725" y="276" width="120" height="48" rx="8" fill="#e3edf7" stroke="#2f5d8a" stroke-width="1.5"/><text x="785.0" y="297.0" text-anchor="middle" font-size="11" font-weight="600" fill="#10262b">When called by Agent</text><text x="785.0" y="313.0" text-anchor="middle" font-size="10" fill="#5d7378">Execute Workflow Trigger</text><rect x="584" y="276" width="120" height="48" rx="8" fill="#eef1f2" stroke="#5d7378" stroke-width="1.5"/><text x="644.0" y="297.0" text-anchor="middle" font-size="11" font-weight="600" fill="#10262b">SQL Guard</text><text x="644.0" y="313.0" text-anchor="middle" font-size="10" fill="#5d7378">Code</text><rect x="443" y="276" width="120" height="48" rx="8" fill="#eef1f2" stroke="#5d7378" stroke-width="1.5"/><text x="503.0" y="297.0" text-anchor="middle" font-size="11" font-weight="600" fill="#10262b">Query allowed?</text><text x="503.0" y="313.0" text-anchor="middle" font-size="10" fill="#5d7378">If</text><rect x="302" y="276" width="120" height="48" rx="8" fill="#dff0f1" stroke="#0f6b73" stroke-width="1.5"/><text x="362.0" y="297.0" text-anchor="middle" font-size="11" font-weight="600" fill="#10262b">Run Query</text><text x="362.0" y="313.0" text-anchor="middle" font-size="10" fill="#5d7378">Postgres (reads)</text><rect x="20" y="276" width="240" height="48" rx="8" fill="#10262b" stroke="#10262b" stroke-width="1.5"/><text x="140.0" y="297.0" text-anchor="middle" font-size="11" font-weight="600" fill="#fff">Supabase PostgreSQL</text><text x="140.0" y="313.0" text-anchor="middle" font-size="10" fill="#bcd9dc">5 safe views (schema analytics)</text><path d="M785,218 L785,276" fill="none" stroke="#5d7378" stroke-width="1.5"  marker-end="url(#ah)"/><path d="M725,300 L704,300" fill="none" stroke="#5d7378" stroke-width="1.5"  marker-end="url(#ah)"/><path d="M584,300 L563,300" fill="none" stroke="#5d7378" stroke-width="1.5"  marker-end="url(#ah)"/><path d="M443,300 L422,300" fill="none" stroke="#5d7378" stroke-width="1.5"  marker-end="url(#ah)"/><text x="424" y="290" font-size="10" fill="#5d7378">allowed</text><path d="M302,300 L260,300" fill="none" stroke="#5d7378" stroke-width="1.5"  marker-end="url(#ah)"/><rect x="443" y="346" width="120" height="48" rx="8" fill="#fbefd3" stroke="#b07d12" stroke-width="1.5"/><text x="503.0" y="367.0" text-anchor="middle" font-size="11" font-weight="600" fill="#10262b">Log Blocked Attempt</text><text x="503.0" y="383.0" text-anchor="middle" font-size="10" fill="#5d7378">Postgres (log)</text><rect x="584" y="346" width="120" height="48" rx="8" fill="#eef1f2" stroke="#5d7378" stroke-width="1.5"/><text x="644.0" y="367.0" text-anchor="middle" font-size="11" font-weight="600" fill="#10262b">Blocked Response</text><text x="644.0" y="383.0" text-anchor="middle" font-size="10" fill="#5d7378">Code</text><rect x="20" y="346" width="240" height="48" rx="8" fill="#10262b" stroke="#10262b" stroke-width="1.5"/><text x="140.0" y="367.0" text-anchor="middle" font-size="11" font-weight="600" fill="#fff">Audit log table</text><text x="140.0" y="383.0" text-anchor="middle" font-size="10" fill="#bcd9dc">public.query_audit_log</text><path d="M503,324 L503,346" fill="none" stroke="#5d7378" stroke-width="1.5"  marker-end="url(#ah)"/><text x="511" y="338" font-size="10" fill="#5d7378">blocked</text><path d="M563,370 L584,370" fill="none" stroke="#5d7378" stroke-width="1.5"  marker-end="url(#ah)"/><path d="M443,370 L260,370" fill="none" stroke="#5d7378" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#ah)"/><text x="722" y="378" font-size="10" fill="#5d7378">Rows (max 200) or the</text><text x="722" y="391" font-size="10" fill="#5d7378">block reason return to the agent</text><rect x="20" y="424" width="14" height="14" rx="3" fill="#e3edf7" stroke="#2f5d8a" stroke-width="1.5"/><text x="40" y="436" font-size="11" fill="#10262b">Entry / exit</text><rect x="139.6" y="424" width="14" height="14" rx="3" fill="#eef1f2" stroke="#5d7378" stroke-width="1.5"/><text x="159.6" y="436" font-size="11" fill="#10262b">Code or logic</text><rect x="265.5" y="424" width="14" height="14" rx="3" fill="#dff0f1" stroke="#0f6b73" stroke-width="1.5"/><text x="285.5" y="436" font-size="11" fill="#10262b">Reads data (read-only role)</text><rect x="479.6" y="424" width="14" height="14" rx="3" fill="#fbefd3" stroke="#b07d12" stroke-width="1.5"/><text x="499.6" y="436" font-size="11" fill="#10262b">Writes the audit log (insert-only role)</text><rect x="769.3" y="424" width="14" height="14" rx="3" fill="#ece6f6" stroke="#6b4fa0" stroke-width="1.5"/><text x="789.3" y="436" font-size="11" fill="#10262b">AI agent parts</text><text x="20" y="458" font-size="10" fill="#5d7378">Solid arrow = data flow. Dashed arrow = connected sub-node or log write. Every log box writes to public.query_audit_log.</text></svg></div>
+  <ol class="layers">
+    <li><b>Ask.</b> The website sends the question to the n8n Webhook.</li>
+    <li><b>Prepare.</b> The question is checked, and the list of approved views and columns is read from the database.</li>
+    <li><b>Think.</b> The AI agent writes one read-only SQL query and sends it to the Safe SQL Runner workflow.</li>
+    <li><b>Guard.</b> The guard allows one SELECT on the approved views only. Anything else is blocked and logged.</li>
+    <li><b>Answer.</b> Rows come back (maximum 200), the agent explains them, a chart is added if asked, and the answer is logged.</li>
+  </ol>
+  <h3 style="margin:22px 0 0;font:700 18px 'Bricolage Grotesque',sans-serif">The other workflows</h3>
+  <div class="wf">
+    <div class="card"><h3>03 Error Handler</h3><p>Runs automatically when any workflow fails and logs the failure.</p>
+      <div class="chain"><span>Error Trigger</span><i>→</i><span>Format Error (Code)</span><i>→</i><span>Log Workflow Error (Postgres)</span></div></div>
+    <div class="card"><h3>04 Monday KPI Email</h3><p>Every Monday at 8:00 (Cairo): weekly figures, previous-week comparison, highlights and a chart.</p>
+      <div class="chain"><span>Schedule Trigger</span><i>→</i><span>Get Weekly KPIs</span><i>→</i><span>Build Email (Code)</span><i>→</i><span>Send KPI Email (Gmail)</span><i>→</i><span>Log KPI Email</span></div></div>
+    <div class="card"><h3>05 Dashboard Data</h3><p>Feeds the Dashboard page with summary figures from the approved views.</p>
+      <div class="chain"><span>Webhook (GET)</span><i>→</i><span>Get Dashboard Data (Postgres)</span><i>→</i><span>Respond to Webhook</span></div></div>
+  </div>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <script>
 const $=id=>document.getElementById(id), log=$('log'), q=$('q'), go=$('go'), urlIn=$('url');
 const store={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
@@ -114,6 +191,76 @@ q.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefau
 document.querySelectorAll('.chip').forEach(c=>c.onclick=()=>{q.value='';ask(c.textContent)});
 $('reset').onclick=()=>{session=crypto.randomUUID();welcome()};
 welcome();
+
+// ---------- navigation ----------
+const views={chat:$('chat-main'),dash:$('v-dash'),schema:$('v-schema')};
+let dashLoaded=false;
+function show(v){
+  for(const k in views) views[k].hidden=(k!==v);
+  document.querySelectorAll('.nav').forEach(b=>b.removeAttribute('aria-current'));
+  document.querySelectorAll('.nav').forEach(b=>{if(b.dataset.view===v)b.setAttribute('aria-current','page')});
+  $('chips').hidden=(v!=='chat');
+  if(v==='dash'&&!dashLoaded) loadDash();
+  try{history.replaceState(null,'','#'+v)}catch(e){}
+}
+document.querySelectorAll('.nav').forEach(b=>b.onclick=()=>show(b.dataset.view));
+
+// ---------- dashboard ----------
+const EGP=v=>Number(v||0).toLocaleString('en-US',{maximumFractionDigits:0})+' EGP';
+const NUM=v=>Number(v||0).toLocaleString('en-US');
+const COLORS=['#0f6b73','#d9a441','#5f9ea0','#b3412f','#8a6fb5','#7aa3a8','#c9a35a','#3d8a91'];
+const charts={};
+function draw(id,cfg){ if(charts[id]) charts[id].destroy(); charts[id]=new Chart($(id),cfg); }
+function dashUrl(){
+  const u=urlIn.value.trim();
+  if(!/\/webhook(-test)?\//.test(u)) return '';
+  return u.replace(/\/webhook(-test)?\/[^/?#]*$/,'/webhook/nile-dashboard');
+}
+const fmtD=s=>new Date(s+'T00:00:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});
+async function loadDash(){
+  const msg=$('dmsg'), btn=$('dref'); msg.innerHTML='';
+  const url=dashUrl();
+  if(!url){msg.innerHTML='<div class="msgbox err">Add your n8n webhook URL in the Connection box first. The dashboard uses the same address.</div>';return}
+  if(typeof Chart==='undefined'){msg.innerHTML='<div class="msgbox err">The chart library could not be loaded. Check the internet connection and refresh the page.</div>';return}
+  btn.disabled=true; $('dbar').firstElementChild.textContent='Loading...';
+  try{
+    const r=await fetch(url,{headers:{'ngrok-skip-browser-warning':'true'}});
+    if(!r.ok) throw new Error('The server returned status '+r.status+'. Check that workflow 05 Dashboard Data is published.');
+    const d=await r.json();
+    if(d.error||!d.monthly) throw new Error(d.message||'No dashboard data was returned.');
+    renderDash(d); dashLoaded=true;
+  }catch(e){
+    $('dbar').firstElementChild.textContent='Could not load the dashboard.';
+    msg.innerHTML='<div class="msgbox err">'+esc((e instanceof TypeError)?'Could not reach n8n. Check that Docker and ngrok are running and the URL is correct.':e.message)+'</div>';
+  }
+  btn.disabled=false;
+}
+function renderDash(d){
+  const today=new Date().toLocaleDateString('en-CA',{timeZone:'Africa/Cairo'});
+  const age=Math.round((Date.parse(today)-Date.parse(d.data_through))/86400000);
+  const fresh=age<=2;
+  $('dbar').firstElementChild.outerHTML=`<span><b>Data period:</b> ${fmtD(d.data_from)} to ${fmtD(d.data_through)}</span>`;
+  const bar=$('dbar');
+  bar.querySelectorAll('.fx').forEach(e=>e.remove());
+  const add=h=>bar.insertBefore(Object.assign(document.createElement('span'),{className:'fx',innerHTML:h}),$('dref'));
+  add(fresh?`<span class="ok"><b>Fresh:</b> latest order ${fmtD(d.data_through)}</span>`:`<span class="warn"><b>Not current:</b> latest order is ${age} days old</span>`);
+  add(`<b>Loaded:</b> ${new Date().toLocaleString('en-GB',{timeZone:'Africa/Cairo',dateStyle:'medium',timeStyle:'short'})} (Cairo)`);
+  const margin=d.revenue?100*d.profit/d.revenue:0;
+  const k=[['Revenue',EGP(d.revenue),'Completed orders'],['Gross profit',EGP(d.profit),margin.toFixed(1)+'% margin'],['Completed orders',NUM(d.orders),'of '+NUM(d.orders_total)+' placed'],['Average order value',EGP(d.orders?d.revenue/d.orders:0),'Completed orders'],['Cancellation rate',Number(d.cancellation_rate).toFixed(1)+'%','Cancelled ÷ placed'],['Returns',NUM(d.returns),EGP(d.refunds)+' refunded']];
+  $('kpis').innerHTML=k.map(x=>`<div class="kpi"><div class="l">${esc(x[0])}</div><div class="v">${esc(x[1])}</div><div class="n">${esc(x[2])}</div></div>`).join('');
+  const m=d.monthly, labels=m.map(x=>x.month);
+  const first=d.data_from.slice(8)!=='01', last=d.data_through!==new Date(Date.UTC(+d.data_through.slice(0,4),+d.data_through.slice(5,7),0)).toISOString().slice(0,10);
+  $('mcap').textContent='Completed orders'+((first||last)?'. The first and last months are partial because data runs from '+fmtD(d.data_from)+' to '+fmtD(d.data_through)+'.':'.');
+  Chart.defaults.font.family='IBM Plex Sans, system-ui, sans-serif'; Chart.defaults.color='#5d7378';
+  const money=c=>({callbacks:{label:t=>t.dataset.label+': '+EGP(t.parsed.y??t.parsed.x??t.parsed)}});
+  draw('c-month',{type:'bar',data:{labels,datasets:[{label:'Revenue',data:m.map(x=>x.revenue),backgroundColor:'#0f6b73',order:2},{type:'line',label:'Gross profit',data:m.map(x=>x.profit),borderColor:'#d9a441',backgroundColor:'#d9a441',tension:.25,order:1}]},options:{maintainAspectRatio:false,plugins:{legend:{position:'bottom'},tooltip:money()},scales:{y:{beginAtZero:true,ticks:{callback:v=>Number(v).toLocaleString('en-US')},title:{display:true,text:'EGP'}}}}});
+  draw('c-cat',{type:'doughnut',data:{labels:d.categories.map(x=>x.category),datasets:[{data:d.categories.map(x=>x.revenue),backgroundColor:COLORS,borderWidth:1}]},options:{maintainAspectRatio:false,plugins:{legend:{position:'right'},tooltip:{callbacks:{label:t=>t.label+': '+EGP(t.parsed)}}}}});
+  draw('c-prod',{type:'bar',data:{labels:d.products.map(x=>x.product_name),datasets:[{label:'Revenue',data:d.products.map(x=>x.revenue),backgroundColor:'#0f6b73'}]},options:{indexAxis:'y',maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:t=>EGP(t.parsed.x)}}},scales:{x:{beginAtZero:true,ticks:{callback:v=>Number(v).toLocaleString('en-US')}}}}});
+  draw('c-stat',{type:'doughnut',data:{labels:d.status.map(x=>x.status),datasets:[{data:d.status.map(x=>x.count),backgroundColor:COLORS,borderWidth:1}]},options:{maintainAspectRatio:false,plugins:{legend:{position:'right'},tooltip:{callbacks:{label:t=>t.label+': '+NUM(t.parsed)}}}}});
+  draw('c-ord',{type:'bar',data:{labels,datasets:[{label:'Completed orders',data:m.map(x=>x.orders),backgroundColor:'#5f9ea0'}]},options:{maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{beginAtZero:true}}}});
+}
+$('dref').onclick=loadDash;
+const start=(location.hash||'').slice(1); show(views[start]?start:'chat');
 </script>
 </body>
 </html>
