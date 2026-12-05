@@ -1,0 +1,438 @@
+{
+  "name": "Nile Analyst - Main (Webhook)",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "nile-analyst",
+        "responseMode": "responseNode",
+        "options": {
+          "allowedOrigins": "*"
+        }
+      },
+      "id": "663b2dca-a9fb-498c-9332-8fd177304b95",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        300
+      ],
+      "webhookId": "0594c0ab-ac36-4695-ae08-c5d69a32fdb7"
+    },
+    {
+      "parameters": {
+        "jsCode": "const body = $json.body ?? $json;\nconst question = String(body.question ?? '').trim();\nif (!question) throw new Error('Validation: question is empty');\nif (question.length > 500) throw new Error('Validation: question is longer than 500 characters');\nconst sessionId = String(body.sessionId || 'anon-' + Date.now()).slice(0, 64);\nreturn [{ json: { question, sessionId, startedAt: Date.now() } }];"
+      },
+      "id": "f4a331cb-7cb7-4c81-a80a-02f42e3b4e80",
+      "name": "Prepare Input",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT table_name, column_name, data_type\nFROM information_schema.columns\nWHERE table_schema = 'public' AND table_name <> 'analyst_audit_log'\nORDER BY table_name, ordinal_position;",
+        "options": {}
+      },
+      "id": "a25e101c-34a0-4268-b16f-f813059b7dd9",
+      "name": "Get Schema",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        440,
+        300
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "",
+          "name": "Nile Mart Postgres"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Keep these in sync with the SQL Guard node in the Safe SQL Runner workflow.\nconst BLOCKED_COLUMNS = ['email','phone','mobile','password','address','national_id','card_number','iban','first_name','last_name','full_name','customer_name'];\nconst ALLOWED_TABLES = []; // empty = all public tables\nconst prep = $('Prepare Input').first().json;\nconst byTable = {};\nfor (const r of $input.all().map(i => i.json)) {\n  if (!r.table_name) continue;\n  if (ALLOWED_TABLES.length && !ALLOWED_TABLES.includes(r.table_name)) continue;\n  if (BLOCKED_COLUMNS.includes(String(r.column_name).toLowerCase())) continue;\n  (byTable[r.table_name] ||= []).push(`${r.column_name} (${r.data_type})`);\n}\nconst schemaText = Object.entries(byTable).map(([t, cols]) => `- ${t}: ${cols.join(', ')}`).join('\\n');\nif (!schemaText) throw new Error('Schema is empty - check the Postgres credential and ALLOWED_TABLES');\nreturn [{ json: { ...prep, schemaText } }];"
+      },
+      "id": "eaa34701-6a9c-49e2-90e8-a24cecc02e93",
+      "name": "Build Schema Context",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        660,
+        300
+      ],
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.question }}",
+        "options": {
+          "systemMessage": "=You are the Nile Mart data analyst assistant. Managers ask business questions in plain language; you answer from the company database.\n\nTODAY: {{ $now.format('yyyy-MM-dd') }}\n\nDATABASE SCHEMA (PostgreSQL, schema public). Only these tables and columns exist for you:\n{{ $json.schemaText }}\n\nRULES\n1. Always use the run_sql tool to get numbers. Never invent or estimate data.\n2. Write ONE read-only PostgreSQL SELECT per call. List explicit columns (no SELECT *). Prefer aggregates (SUM, COUNT, AVG, GROUP BY) and ORDER BY ... LIMIT for rankings.\n3. If run_sql returns an error starting with \"SQL error\" or \"BLOCKED\", read the message, fix the query and try again (maximum 2 retries). If it still fails, tell the user honestly that you could not get the answer.\n4. You cannot modify data. If asked to insert, update, delete or change anything, refuse politely and explain you are read-only.\n5. You do not have access to personal data (names, phones, emails, addresses). If asked, say it is not available.\n6. For relative periods (\"last month\", \"last quarter\") compute exact dates from TODAY and use them in the query.\n7. When a chart helps (trends, rankings, comparisons of 3-30 values), call make_chart with JSON like {\"type\":\"bar\",\"title\":\"...\",\"labels\":[\"A\",\"B\"],\"values\":[1,2]} and put the returned URL alone on its own line at the end of your answer.\n8. Answer format: first the direct answer in 1-3 plain sentences with the key numbers, then a short bullet list if useful. ALWAYS finish with a line \"Data period: <start date> to <end date>\" (or \"All available data\" if no date filter). Do not paste SQL in the answer; the system shows it separately.\n9. If the question is ambiguous (which metric? which period?), pick the most reasonable interpretation, state it in one sentence, and answer.",
+          "maxIterations": 8,
+          "returnIntermediateSteps": true
+        }
+      },
+      "id": "76a0bf95-5321-49cd-ae77-c49de6b7ccd5",
+      "name": "AI Data Analyst",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.7,
+      "position": [
+        900,
+        300
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "model": "llama-3.3-70b-versatile",
+        "options": {
+          "temperature": 0
+        }
+      },
+      "id": "5aef71b2-58fa-403e-af86-de6ccab3b257",
+      "name": "Groq Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        780,
+        560
+      ],
+      "credentials": {
+        "groqApi": {
+          "id": "",
+          "name": "Groq account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $('Build Schema Context').first().json.sessionId }}",
+        "contextWindowLength": 6
+      },
+      "id": "36062e95-55c4-4a2b-8808-a544b967dc6d",
+      "name": "Chat Memory",
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        940,
+        560
+      ]
+    },
+    {
+      "parameters": {
+        "name": "run_sql",
+        "description": "Runs ONE read-only PostgreSQL SELECT query against the Nile Mart database and returns the rows as JSON. Input: the SQL string. If the result has an 'error' field, fix the query and call again.",
+        "workflowId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list",
+          "cachedResultName": "Nile Analyst - Safe SQL Runner"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "query": "={{ $fromAI('query', 'A single read-only PostgreSQL SELECT statement', 'string') }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "query",
+              "displayName": "query",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "id": "5f38b72a-59ad-483c-bc18-cfcfce34d580",
+      "name": "run_sql",
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        1100,
+        560
+      ]
+    },
+    {
+      "parameters": {
+        "name": "make_chart",
+        "description": "Builds a chart image URL. Input must be a JSON string: {\"type\":\"bar|line|pie|doughnut\",\"title\":\"...\",\"labels\":[...],\"values\":[...]}. Returns a URL.",
+        "language": "javaScript",
+        "jsCode": "let spec;\ntry { spec = JSON.parse(query); } catch (e) { return 'ERROR: input must be JSON like {\"type\":\"bar\",\"title\":\"...\",\"labels\":[\"A\",\"B\"],\"values\":[1,2]}'; }\nconst type = ['bar','line','pie','doughnut'].includes(spec.type) ? spec.type : 'bar';\nconst labels = (spec.labels || []).slice(0, 30);\nconst values = (spec.values || []).slice(0, 30);\nconst cfg = { type, data: { labels, datasets: [{ label: spec.title || '', data: values, backgroundColor: '#0F6B73' }] },\n              options: { title: { display: !!spec.title, text: spec.title || '' }, legend: { display: type === 'pie' || type === 'doughnut' } } };\nreturn 'https://quickchart.io/chart?w=640&h=380&bkg=white&c=' + encodeURIComponent(JSON.stringify(cfg));"
+      },
+      "id": "0f1f6c1b-ace6-4c25-bfd5-cb94371db813",
+      "name": "make_chart",
+      "type": "@n8n/n8n-nodes-langchain.toolCode",
+      "typeVersion": 1.1,
+      "position": [
+        1260,
+        560
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const prep = $('Build Schema Context').first().json;\nconst out = String($json.output ?? '');\nconst steps = $json.intermediateSteps ?? [];\nconst sqls = [];\nlet chart = '';\nfor (const s of steps) {\n  const tool = s.action?.tool;\n  const input = s.action?.toolInput;\n  if (tool === 'run_sql') {\n    const q = typeof input === 'string' ? input : (input?.query ?? input?.input ?? '');\n    if (q) sqls.push(q);\n  }\n  if (tool === 'make_chart') {\n    const m = String(s.observation ?? '').match(/https:\\/\\/quickchart\\.io\\/chart\\?\\S+/);\n    if (m) chart = m[0];\n  }\n}\nconst urlInText = out.match(/https:\\/\\/quickchart\\.io\\/chart\\?[^\\s)]+/);\nif (urlInText) chart = chart || urlInText[0];\nlet answer = out.replace(/!?\\[[^\\]]*\\]\\(https:\\/\\/quickchart\\.io[^)]*\\)/g, '').replace(/https:\\/\\/quickchart\\.io\\/chart\\?\\S+/g, '').trim();\nreturn [{ json: {\n  ok: true, answer, sql: sqls[sqls.length - 1] ?? '', allSql: sqls, chartUrl: chart,\n  question: prep.question, sessionId: prep.sessionId, durationMs: Date.now() - prep.startedAt\n} }];"
+      },
+      "id": "a29a1b95-325c-4f43-aad2-f5d0dd9de871",
+      "name": "Format Response",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1180,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO analyst_audit_log (session_id, question, sql_used, answer, status, duration_ms) VALUES ($1,$2,$3,$4,$5,$6)",
+        "options": {
+          "queryReplacement": "={{ [ $json.sessionId, $json.question, $json.sql, $json.answer, 'ok', $json.durationMs ] }}"
+        }
+      },
+      "id": "59c3307b-eb4e-4275-a9ab-b02d640e199d",
+      "name": "Log to Audit Table",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        1420,
+        360
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "",
+          "name": "Nile Mart Postgres"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "1b0fe6aa-cf22-40b9-90c9-239446864b4f",
+      "name": "Respond Success",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1420,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const prep = $('Build Schema Context').first().json;\nconst msg = $json.error?.message || $json.error || 'Unknown agent error';\nreturn [{ json: {\n  ok: false, answer: 'Sorry, I could not complete that analysis right now. Please try again in a moment or rephrase the question.',\n  error: String(msg).slice(0, 300), sql: '', chartUrl: '', question: prep.question, sessionId: prep.sessionId, durationMs: Date.now() - prep.startedAt\n} }];"
+      },
+      "id": "3fb7aa1a-b97d-49ae-a190-1f488c8e0255",
+      "name": "Build Friendly Error",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1180,
+        440
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "e0eb574e-5ee8-4a80-bf7b-a240ef7d85ce",
+      "name": "Respond Error",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1420,
+        520
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO analyst_audit_log (session_id, question, sql_used, answer, status, duration_ms) VALUES ($1,$2,$3,$4,$5,$6)",
+        "options": {
+          "queryReplacement": "={{ [ $json.sessionId, $json.question, '', $json.error, 'agent_error', $json.durationMs ] }}"
+        }
+      },
+      "id": "b6725794-e182-42bb-ad4e-71dcbe0e8f2d",
+      "name": "Log Agent Error",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        1420,
+        680
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "",
+          "name": "Nile Mart Postgres"
+        }
+      },
+      "onError": "continueRegularOutput"
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Prepare Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Input": {
+      "main": [
+        [
+          {
+            "node": "Get Schema",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Schema": {
+      "main": [
+        [
+          {
+            "node": "Build Schema Context",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Schema Context": {
+      "main": [
+        [
+          {
+            "node": "AI Data Analyst",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Data Analyst": {
+      "main": [
+        [
+          {
+            "node": "Format Response",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Build Friendly Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Response": {
+      "main": [
+        [
+          {
+            "node": "Respond Success",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Log to Audit Table",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Friendly Error": {
+      "main": [
+        [
+          {
+            "node": "Respond Error",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Log Agent Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Data Analyst",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Chat Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Data Analyst",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "run_sql": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Data Analyst",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "make_chart": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Data Analyst",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "active": false
+}
