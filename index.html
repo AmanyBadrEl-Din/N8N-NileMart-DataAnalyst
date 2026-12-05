@@ -244,7 +244,7 @@ body.printing #v-dash .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
   <h3 class="sec">Sales performance</h3>
   <p class="secs">Where the money comes from and how much of it is kept as profit.</p>
   <div class="grid">
-    <div class="card wide"><h3>Revenue and profit by month</h3><p class="cap" id="mcap">Completed orders</p><div class="cv"><canvas id="c-month" role="img" aria-label="Revenue and gross profit by month"></canvas></div></div>
+    <div class="card wide"><h3 id="t-month">Revenue and profit by month</h3><p class="cap" id="mcap">Completed orders</p><div class="cv"><canvas id="c-month" role="img" aria-label="Revenue and gross profit by month"></canvas></div></div>
     <div class="card"><h3>Revenue by category</h3><p class="cap">Share of completed-order revenue</p><div class="cv"><canvas id="c-cat" role="img" aria-label="Revenue by category"></canvas></div></div>
     <div class="card"><h3>Profitability by category</h3><p class="cap" id="pcap">Revenue, gross profit and profit margin</p><div class="cv"><canvas id="c-prof" role="img" aria-label="Revenue and gross profit by category"></canvas></div></div>
   </div>
@@ -261,13 +261,13 @@ body.printing #v-dash .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
   <div class="grid">
     <div class="card"><h3>Orders by status</h3><p class="cap">All orders placed in the period, every status</p><div class="cv"><canvas id="c-stat" role="img" aria-label="Orders by status"></canvas></div></div>
     <div class="card"><h3>Customer segment analysis</h3><p class="cap" id="segcap">Completed orders by customer segment. The chart compares each group's share of customers with its share of revenue.</p><div class="tw" id="segt"></div><div class="cv" style="height:170px;margin-top:10px"><canvas id="c-seg" role="img" aria-label="Share of customers and share of revenue by customer segment"></canvas></div></div>
-    <div class="card wide"><h3>Orders per month, compared with the previous month</h3><p class="cap" id="ocap">Completed orders</p><div class="cv"><canvas id="c-ord" role="img" aria-label="Completed orders per month"></canvas></div></div>
+    <div class="card wide"><h3 id="t-ord">Orders per month, compared with the previous month</h3><p class="cap" id="ocap">Completed orders</p><div class="cv"><canvas id="c-ord" role="img" aria-label="Completed orders per month"></canvas></div></div>
   </div>
 
   <h3 class="sec">Returns and quality</h3>
   <p class="secs">What comes back, what it costs, and why customers say it came back.</p>
   <div class="grid">
-    <div class="card wide"><h3>Returns by month</h3><p class="cap" id="rmcap">Number of returns and money refunded, by the month the return was recorded</p><div class="cv"><canvas id="c-rmon" role="img" aria-label="Returns and refunds by month"></canvas></div></div>
+    <div class="card wide"><h3 id="t-rmon">Returns by month</h3><p class="cap" id="rmcap">Number of returns and money refunded, by the month the return was recorded</p><div class="cv"><canvas id="c-rmon" role="img" aria-label="Returns and refunds by month"></canvas></div></div>
     <div class="card"><h3>Refunds by category</h3><p class="cap" id="rccap">Money refunded in the period, by product category</p><div class="cv"><canvas id="c-rcat" role="img" aria-label="Refunds by category"></canvas></div></div>
     <div class="card"><h3>Return rate by product</h3><p class="cap" id="rpcap">Returned order lines ÷ order lines sold, products sold at least 20 times</p><div class="cv"><canvas id="c-rprod" role="img" aria-label="Return rate by product"></canvas></div></div>
     <div class="card" id="ai1"><h3>AI-detected return issues</h3><p class="cap" id="aicap">Most common issues found by the AI in return descriptions</p><div class="cv"><canvas id="c-ai" role="img" aria-label="AI-detected return issues"></canvas></div></div>
@@ -282,7 +282,7 @@ body.printing #v-dash .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
     </div>
     <p class="n" id="ai-msg"></p>
   </div>
-  <p class="note">Data comes from the five approved analytics views through a read-only database role, fetched by n8n. No customer names, emails, phone numbers or original return descriptions are included. The period buttons count back from the latest date in the data (not from today), and the three monthly charts always show the full data period. Returns are counted by the date the return was recorded, except return rate, which follows the original order date.</p>
+  <p class="note">Data comes from the five approved analytics views through a read-only database role, fetched by n8n. No customer names, emails, phone numbers or original return descriptions are included. The period buttons count back from the latest date in the data (not from today), and every chart follows the selected period: by day for 7 and 30 days, by week for 3 months, by month for all time. Returns are counted by the date the return was recorded, except return rate, which follows the original order date.</p>
 </main>
 <main class="page" id="v-schema" hidden>
   <h2>Workflow schema</h2>
@@ -545,16 +545,24 @@ function renderDash(d){
   const L=(d.range==='all'?['cat','vip','ref']:['open','chg','cat','vip','ref']).filter(k=>C[k]).slice(0,3).map(k=>C[k]);
   $('ins').hidden=!L.length; $('insl').innerHTML=L.map(x=>`<li>${x}</li>`).join('');
 
-  const m=d.monthly, labels=m.map(x=>x.month);
+  // trend buckets follow the selected period: day (7d, 30d), week (3m), month (all)
+  const G=d.grain||'month', UNIT={day:'day',week:'week',month:'month'}[G]||'month';
   const first=d.data_from.slice(8)!=='01', last=d.data_through!==new Date(Date.UTC(+d.data_through.slice(0,4),+d.data_through.slice(5,7),0)).toISOString().slice(0,10);
-  const partial=(first||last)?'. The first and last months are partial because data runs from '+fmtD(d.data_from)+' to '+fmtD(d.data_through)+'.':'.';
-  $('mcap').textContent='Completed orders, full data period (not affected by the period buttons)'+partial;
+  const T=has(d.trend)?d.trend:(d.monthly||[]).map((x,i,a)=>({bucket:x.month,start:x.month+'-01',revenue:x.revenue,profit:x.profit,orders:x.orders,open:0,partial:(first&&i===0)||(last&&i===a.length-1)}));
+  const fmtB=x=>{if(G==='month')return x.bucket;const dt=new Date(x.start+'T00:00:00Z'),t=dt.toLocaleDateString('en-GB',{day:'numeric',month:'short',timeZone:'UTC'});return G==='week'?'Wk of '+t:t};
+  const labels=T.map(fmtB), dense=T.length>16;
+  const PT=d.range==='all'?'full data period':fmtD(d.period_from)+' to '+fmtD(d.period_to);
+  const isPart=i=>!!(T[i]&&T[i].partial), anyPart=T.some(x=>x.partial);
+  const openSum=T.reduce((a,x)=>a+Number(x.open||0),0);
+  const partTxt=!anyPart?'':G==='month'?' The first and last months are partial (data runs from '+fmtD(d.data_from)+' to '+fmtD(d.data_through)+') and are shown in a lighter colour.':' The first and last weeks are only partly inside the period and are shown in a lighter colour.';
+  $('t-month').textContent='Revenue and profit by '+UNIT;
+  $('t-ord').textContent=G==='day'?'Orders per day':'Orders per '+UNIT+', compared with the previous '+UNIT;
+  $('t-rmon').textContent='Returns by '+UNIT;
+  $('mcap').textContent='Completed orders, '+PT+', by '+UNIT+'.'+partTxt+(openSum&&G!=='month'?' The latest '+UNIT+'s show little or no revenue because their orders are still pending or shipped.':'');
   if(window.ChartDataLabels){Chart.register(ChartDataLabels);Chart.defaults.set('plugins.datalabels',{display:false});}
   Chart.defaults.font.family='IBM Plex Sans, system-ui, sans-serif'; Chart.defaults.color='#5d7378';
   const money=c=>({callbacks:{label:t=>t.dataset.label+': '+EGP(t.parsed.y??t.parsed.x??t.parsed)}});
-  const isPart=i=>(first&&i===0)||(last&&i===m.length-1);
-  if(first||last) $('mcap').textContent+=' Partial months are shown in a lighter colour.';
-  draw('c-month',{type:'bar',data:{labels,datasets:[{label:'Revenue',data:m.map(x=>x.revenue),backgroundColor:m.map((_,i)=>isPart(i)?'#8fbcc0':'#0f6b73'),order:2,datalabels:{display:true,anchor:'end',align:'start',color:'#fff',font:{weight:'bold',size:10},formatter:K}},{type:'line',label:'Gross profit',data:m.map(x=>x.profit),borderColor:'#d9a441',backgroundColor:'#d9a441',tension:.25,order:1,datalabels:{display:true,align:'top',color:'#8a5d00',backgroundColor:'#fff',borderRadius:3,padding:2,font:{weight:'bold',size:10},formatter:K}}]},options:{maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{generateLabels:c=>Chart.defaults.plugins.legend.labels.generateLabels(c).map(l=>l.text==='Revenue'?{...l,fillStyle:'#0f6b73',strokeStyle:'#0f6b73'}:l)}},tooltip:money()},scales:{y:{beginAtZero:true,ticks:{callback:v=>Number(v).toLocaleString('en-US')},title:{display:true,text:'EGP'}}}}});
+  draw('c-month',{type:'bar',data:{labels,datasets:[{label:'Revenue',data:T.map(x=>x.revenue),backgroundColor:T.map((_,i)=>isPart(i)?'#8fbcc0':'#0f6b73'),order:2,datalabels:{display:!dense,anchor:'end',align:'start',color:'#fff',font:{weight:'bold',size:10},formatter:K}},{type:'line',label:'Gross profit',data:T.map(x=>x.profit),borderColor:'#d9a441',backgroundColor:'#d9a441',tension:.25,cubicInterpolationMode:'monotone',order:1,pointRadius:dense?2:3,datalabels:{display:c=>!dense&&Number(c.dataset.data[c.dataIndex])>0,align:'top',color:'#8a5d00',backgroundColor:'#fff',borderRadius:3,padding:2,font:{weight:'bold',size:10},formatter:K}}]},options:{maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{generateLabels:c=>Chart.defaults.plugins.legend.labels.generateLabels(c).map(l=>({'Revenue':'#0f6b73','Completed orders':'#0f6b73','Returns':'#b3412f'}[l.text]?{...l,fillStyle:{'Revenue':'#0f6b73','Completed orders':'#0f6b73','Returns':'#b3412f'}[l.text],strokeStyle:'transparent'}:l))}},tooltip:money()},scales:{y:{beginAtZero:true,ticks:{callback:v=>Number(v).toLocaleString('en-US')},title:{display:true,text:'EGP'}}}}});
   if(has(d.categories)){
     draw('c-cat',{type:'doughnut',data:{labels:d.categories.map(x=>x.category),datasets:[{data:d.categories.map(x=>x.revenue),backgroundColor:COLORS,borderWidth:1}]},options:{maintainAspectRatio:false,plugins:{legend:{position:'right'},tooltip:{callbacks:{label:t=>t.label+': '+EGP(t.parsed)}},datalabels:{display:c=>{const a=c.dataset.data.reduce((p,q)=>p+Number(q),0);return Number(c.dataset.data[c.dataIndex])/a>=.04},color:'#fff',font:{weight:'bold',size:12},formatter:(v,c)=>{const a=c.dataset.data.reduce((p,q)=>p+Number(q),0);return (100*v/a).toFixed(0)+'%'}}}}});
   }else noData('c-cat','No completed orders in this period.');
@@ -592,24 +600,26 @@ function renderDash(d){
     $('segt').innerHTML='';
     noData('c-seg',old?'Update workflow 05 to see customer segments.':'No completed orders in this period.');
   }
-  const ord=m.map(x=>Number(x.orders));
-  const chg=i=>(i>0&&!isPart(i)&&!isPart(i-1)&&ord[i-1])?100*(ord[i]-ord[i-1])/ord[i-1]:null;
-  $('ocap').textContent='Completed orders, full data period. Under each number: ▲ green = more orders than the month before, ▼ red = fewer.'+((first||last)?' Partial months are grey and show no change, because comparing a part of a month with a full month is not fair.':'');
-  draw('c-ord',{type:'bar',data:{labels,datasets:[
-    {label:'Completed orders',data:ord,backgroundColor:ord.map((_,i)=>isPart(i)?'#b9cdd0':'#0f6b73'),datalabels:{display:true,anchor:'end',align:'end',font:{weight:'bold',size:10},textAlign:'center',color:c=>{const p=chg(c.dataIndex);return p==null?'#5d7378':p>=0?'#1b7f3b':'#b3261e'},formatter:(v,c)=>{const p=chg(c.dataIndex);if(isPart(c.dataIndex))return [NUM(v),'partial'];return p==null?NUM(v):[NUM(v),(p>=0?'▲ +':'▼ ')+p.toFixed(1)+'%']}}}
-  ]},options:{maintainAspectRatio:false,layout:{padding:{top:34}},plugins:{legend:{display:false},tooltip:{callbacks:{afterBody:items=>{const i=items[0].dataIndex;if(isPart(i))return 'Partial month: only part of the month is in the data.';const p=chg(i);if(p==null)return 'No full earlier month to compare.';return 'Change vs previous month: '+(p>=0?'+':'')+p.toFixed(1)+'%'}}}},scales:{y:{beginAtZero:true,grace:'12%'},x:{grid:{display:false}}}}});
+  const ord=T.map(x=>Number(x.orders)), opn=T.map(x=>Number(x.open||0));
+  const chg=i=>(G!=='day'&&i>0&&!isPart(i)&&!isPart(i-1)&&!opn[i]&&!opn[i-1]&&ord[i-1])?100*(ord[i]-ord[i-1])/ord[i-1]:null;
+  $('ocap').textContent='Completed orders, '+PT+', by '+UNIT+'.'+(G!=='day'?' Under each number: ▲ green = more orders than the '+UNIT+' before, ▼ red = fewer.':'')+(anyPart?' Partial '+UNIT+'s are grey and show no change, because comparing part of a '+UNIT+' with a full one is not fair.':'')+(openSum?' Light gold = orders placed but still pending or shipped ('+NUM(openSum)+'); they count once completed.':'');
+  const lblColor=c=>{const p=chg(c.dataIndex);return p==null?'#5d7378':p>=0?'#1b7f3b':'#b3261e'};
+  const lblText=i=>{const p=chg(i),L=[NUM(ord[i])];if(isPart(i))L.push('partial');else if(p!=null)L.push((p>=0?'▲ +':'▼ ')+p.toFixed(1)+'%');if(opn[i])L.push('+'+NUM(opn[i])+' open');return L};
+  const topLbl={display:true,anchor:'end',align:'end',font:{weight:'bold',size:10},textAlign:'center',color:lblColor,formatter:(v,c)=>lblText(c.dataIndex)};
+  const oSets=[{label:'Completed orders',data:ord,backgroundColor:ord.map((_,i)=>isPart(i)?'#b9cdd0':'#0f6b73'),stack:'o',datalabels:openSum?{display:false}:topLbl}];
+  if(openSum) oSets.push({label:'Still pending or shipped',data:opn,backgroundColor:'#ecd29c',stack:'o',datalabels:topLbl});
+  draw('c-ord',{type:'bar',data:{labels,datasets:oSets},options:{maintainAspectRatio:false,layout:{padding:{top:openSum?46:34}},plugins:{legend:{display:!!openSum,position:'bottom',labels:{generateLabels:c=>Chart.defaults.plugins.legend.labels.generateLabels(c).map(l=>({'Revenue':'#0f6b73','Completed orders':'#0f6b73','Returns':'#b3412f'}[l.text]?{...l,fillStyle:{'Revenue':'#0f6b73','Completed orders':'#0f6b73','Returns':'#b3412f'}[l.text],strokeStyle:'transparent'}:l))}},tooltip:{mode:'index',callbacks:{afterBody:items=>{const i=items[0].dataIndex;if(isPart(i))return 'Partial '+UNIT+': only part of it is in the data.';const p=chg(i);if(G==='day')return '';if(opn[i])return 'Some orders are still open, so no change is shown yet.';if(p==null)return 'No full earlier '+UNIT+' to compare.';return 'Change vs previous '+UNIT+': '+(p>=0?'+':'')+p.toFixed(1)+'%'}}}},scales:{y:{beginAtZero:true,grace:'14%',stacked:true},x:{grid:{display:false},stacked:true}}}});
 
   // returns and quality
-  if(has(d.returns_monthly)){
-    const rm=d.returns_monthly;
-    const rFirst=first&&rm[0].month===d.data_from.slice(0,7), rLast=last&&rm[rm.length-1].month===d.data_through.slice(0,7);
-    const rp=rFirst&&rLast?' The first and last months are partial.':rFirst?' The first month is partial.':rLast?' The last month ('+rm[rm.length-1].month+') is partial: data ends '+fmtD(d.data_through)+'.':'';
-    $('rmcap').textContent='Number of returns (bars) and money refunded (line), by the month the return was recorded. Full data period.'+rp;
-    draw('c-rmon',{type:'bar',data:{labels:rm.map(x=>x.month),datasets:[
-      {label:'Returns',data:rm.map(x=>x.returns),backgroundColor:'#b3412f',yAxisID:'y',order:2,datalabels:{display:true,anchor:'start',align:'end',offset:6,color:'#fff',font:{weight:'bold',size:11},formatter:v=>NUM(v)}},
-      {type:'line',label:'Refunded (EGP)',data:rm.map(x=>x.refunds),borderColor:'#d9a441',backgroundColor:'#d9a441',tension:.25,yAxisID:'y1',order:1,datalabels:{display:true,align:'top',color:'#8a5d00',backgroundColor:'#fff',borderRadius:3,padding:2,font:{weight:'bold',size:10},formatter:K}}]},
-      options:{maintainAspectRatio:false,plugins:{legend:{position:'bottom'},tooltip:{callbacks:{label:t=>t.dataset.label+': '+(t.datasetIndex?EGP(t.parsed.y):NUM(t.parsed.y))}}},layout:{padding:{top:16}},scales:{y:{beginAtZero:true,grace:'15%',title:{display:true,text:'Returns'}},y1:{position:'right',beginAtZero:true,grace:'15%',grid:{drawOnChartArea:false},title:{display:true,text:'EGP'},ticks:{callback:v=>K(v)}}}}});
-  }else noData('c-rmon',old?'Update workflow 05 to see returns by month.':'No returns recorded.');
+  const RT=has(d.returns_trend)?d.returns_trend:(d.returns_monthly||[]).map((x,i,a)=>({bucket:x.month,start:x.month+'-01',returns:x.returns,refunds:x.refunds,partial:(last&&i===a.length-1&&x.month===d.data_through.slice(0,7))}));
+  if(RT.length&&RT.some(x=>Number(x.returns)>0)){
+    const rm=RT, rDense=rm.length>16;
+    $('rmcap').textContent='Number of returns (bars) and money refunded (line), by the '+UNIT+' the return was recorded, '+PT+'.'+(rm.some(x=>x.partial)?' Lighter bars are '+UNIT+'s only partly inside the data.':'');
+    draw('c-rmon',{type:'bar',data:{labels:rm.map(fmtB),datasets:[
+      {label:'Returns',data:rm.map(x=>x.returns),backgroundColor:rm.map(x=>x.partial?'#d99a8f':'#b3412f'),yAxisID:'y',order:2,datalabels:{display:c=>Number(c.dataset.data[c.dataIndex])>0,anchor:'start',align:'end',offset:6,color:'#fff',font:{weight:'bold',size:rDense?10:11},formatter:v=>NUM(v)}},
+      {type:'line',label:'Refunded (EGP)',data:rm.map(x=>x.refunds),borderColor:'#d9a441',backgroundColor:'#d9a441',tension:.25,cubicInterpolationMode:'monotone',yAxisID:'y1',order:1,pointRadius:rDense?2:3,datalabels:{display:c=>!rDense&&Number(c.dataset.data[c.dataIndex])>0,align:'top',color:'#8a5d00',backgroundColor:'#fff',borderRadius:3,padding:2,font:{weight:'bold',size:10},formatter:K}}]},
+      options:{maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{generateLabels:c=>Chart.defaults.plugins.legend.labels.generateLabels(c).map(l=>({'Revenue':'#0f6b73','Completed orders':'#0f6b73','Returns':'#b3412f'}[l.text]?{...l,fillStyle:{'Revenue':'#0f6b73','Completed orders':'#0f6b73','Returns':'#b3412f'}[l.text],strokeStyle:'transparent'}:l))}},tooltip:{callbacks:{label:t=>t.dataset.label+': '+(t.datasetIndex?EGP(t.parsed.y):NUM(t.parsed.y))}}},layout:{padding:{top:16}},scales:{y:{beginAtZero:true,grace:'15%',title:{display:true,text:'Returns'}},y1:{position:'right',beginAtZero:true,grace:'15%',grid:{drawOnChartArea:false},title:{display:true,text:'EGP'},ticks:{callback:v=>K(v)}}}}});
+  }else noData('c-rmon',old?'Update workflow 05 to see returns over time.':'No returns recorded in this period.');
   if(has(d.refunds_by_category)){
     const rc=d.refunds_by_category;
     draw('c-rcat',{type:'bar',data:{labels:rc.map(x=>x.category),datasets:[{label:'Refunded',data:rc.map(x=>x.refunds),backgroundColor:'#b3412f'}]},options:{indexAxis:'y',maintainAspectRatio:false,layout:{padding:{right:16}},plugins:{legend:{display:false},tooltip:{callbacks:{label:t=>EGP(t.parsed.x)+' refunded, '+NUM(rc[t.dataIndex].returns)+' returns'}},datalabels:{display:true,anchor:'end',align:'end',...LBL,formatter:v=>K(v)}},scales:{x:{beginAtZero:true,grace:'18%',ticks:{callback:v=>K(v)}}}}});
@@ -662,13 +672,14 @@ $('dxls').onclick=async()=>{
     const ins=[...document.querySelectorAll('#insl li')].map(li=>li.textContent);
     if(ins.length){sum.push([],['What stands out']);ins.forEach(t=>sum.push([t]))}
     add('Summary',sum);
-    add('Monthly',[['Month','Revenue (EGP)','Gross profit (EGP)','Completed orders'],...(d.monthly||[]).map(x=>[x.month,r2(x.revenue),r2(x.profit),x.orders])]);
+    const gU={day:'Day',week:'Week',month:'Month'}[d.grain||'month'];
+    add('Trend by '+gU.toLowerCase(),[[gU+' starting','Revenue (EGP)','Gross profit (EGP)','Completed orders','Still pending or shipped','Partial '+gU.toLowerCase()],...(d.trend||d.monthly||[]).map(x=>[x.start||x.month,r2(x.revenue),r2(x.profit),x.orders,x.open??'',x.partial?'yes':''])]);
     add('Categories',[['Category','Revenue (EGP)','Gross profit (EGP)','Margin %'],...(d.categories||[]).map(x=>[x.category,r2(x.revenue),r2(x.profit),x.revenue?r2(100*x.profit/x.revenue):null])]);
     add('Top products',[['Product','Revenue (EGP)'],...(d.products||[]).map(x=>[x.product_name,r2(x.revenue)])]);
     add('Regions',[['Region','Revenue (EGP)','Completed orders'],...(d.regions||[]).map(x=>[x.region,r2(x.revenue),x.orders])]);
     add('Segments',[['Segment','Revenue (EGP)','Gross profit (EGP)','Completed orders','Customers who bought','Avg order (EGP)'],...(d.segments||[]).map(x=>[x.segment,r2(x.revenue),r2(x.profit),x.orders,x.customers,x.orders?r2(x.revenue/x.orders):null])]);
     add('Order status',[['Status','Orders'],...(d.status||[]).map(x=>[x.status,x.count])]);
-    add('Returns by month',[['Month','Returns','Refunded (EGP)'],...(d.returns_monthly||[]).map(x=>[x.month,x.returns,r2(x.refunds)])]);
+    add('Returns by '+gU.toLowerCase(),[[gU+' starting','Returns','Refunded (EGP)'],...(d.returns_trend||d.returns_monthly||[]).map(x=>[x.start||x.month,x.returns,r2(x.refunds)])]);
     add('Refunds by category',[['Category','Returns','Refunded (EGP)'],...(d.refunds_by_category||[]).map(x=>[x.category,x.returns,r2(x.refunds)])]);
     add('Return rate by product',[['Product','Order lines sold','Lines returned','Return rate %'],...(d.return_rate_by_product||[]).map(x=>[x.product_name,x.items,x.returned,x.rate])]);
     const cov=d.ai_coverage||{};
