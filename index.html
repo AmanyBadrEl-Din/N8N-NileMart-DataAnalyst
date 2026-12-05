@@ -107,6 +107,15 @@ nav{display:flex;flex-direction:column;gap:6px}
 @keyframes pulse{0%,100%{opacity:.4}50%{opacity:1}}
 @media(max-width:1100px){#chat-main{flex-direction:column}.chatcol{height:auto;min-height:70vh}#steps{width:auto;border-left:0;border-top:1px solid #1d4a52}}
 @media(prefers-reduced-motion:reduce){#steps li.run .dot{animation:none}}
+
+.conn{display:inline-flex;align-items:center;gap:8px;margin-top:10px;font-size:14px;padding:6px 12px;border-radius:999px;background:rgba(0,0,0,.2);border:1px solid rgba(255,255,255,.2)}
+.conn i{width:10px;height:10px;border-radius:50%;background:#7a9296}
+.conn.up i{background:#3ddc84;box-shadow:0 0 0 3px rgba(61,220,132,.25)}.conn.up{color:#c9f5da}
+.conn.down i{background:#ff6b57;box-shadow:0 0 0 3px rgba(255,107,87,.25)}.conn.down{color:#ffc4bb}
+.guard{display:inline-block;font:500 13px "IBM Plex Sans",sans-serif;padding:3px 12px;border-radius:999px;border:1.5px solid;margin:0 0 10px}
+.guard.accepted{color:#13692f;border-color:#2e9e55;background:#e6f6ec}
+.guard.blocked,.guard.rejected{color:#b3412f;border-color:#d9604d;background:#fdeceb}
+.gnote{font-size:13px;color:var(--mute);margin:-4px 0 10px}
 </style>
 </head>
 <body>
@@ -128,6 +137,7 @@ nav{display:flex;flex-direction:column;gap:6px}
     <h2>Connection</h2>
     <label for="url">n8n webhook URL</label>
     <input id="url" placeholder="https://your-name.ngrok-free.dev/webhook/nile-analyst" autocomplete="off">
+    <div class="conn" id="conn" role="status" aria-live="polite"><i></i><span>Add the URL above</span></div>
   </section>
   <button class="link" id="reset">Start a new conversation</button>
 </aside>
@@ -232,8 +242,9 @@ function stFinish(list,label,cls){
   stTimers.push(setTimeout(()=>stStatus(label,cls),t));
 }
 function stSuccess(d,secs){
-  const q=!!d.sql, L=[[0,'done'],[1,'done'],[2,'done'],[3,'done']];
-  if(q){L.push([4,'done','Query approved']);L.push([5,'done','Rows returned from Supabase'])}
+  const g=d.guard||(d.sql?'accepted':'rejected'), L=[[0,'done'],[1,'done'],[2,'done'],[3,'done']];
+  if(g==='accepted'){L.push([4,'done','Query approved']);L.push([5,'done','Rows returned from Supabase'])}
+  else if(g==='blocked'){L.push([4,'fail','Query blocked by the guard']);L.push([5,'skip','Query was not run'])}
   else{L.push([4,'skip','No query was needed or it was refused']);L.push([5,'skip','No query was run'])}
   L.push([6,'done',d.chartUrl?'Answer built, chart drawn':'Answer built']);
   L.push([7,'done','Request saved']);
@@ -255,7 +266,11 @@ async function ask(text){
     if(!r.ok){stNoServer('Server returned status '+r.status);throw new Error('The server returned status '+r.status+'. Check that the workflow is published and the URL is the production one (/webhook/, not /webhook-test/).')}
     const d=await r.json(); wait.className='msg bot'+(d.ok===false?' err':'');
     if(d.ok===false) stAgentFail(); else stSuccess(d,d.durationMs?(d.durationMs/1000).toFixed(1):'');
-    let h=md(d.answer||'No answer returned.');
+    const g=d.ok===false?null:(d.guard||(d.sql?'accepted':'rejected'));
+    const GL={accepted:'Guard: accepted',blocked:'Guard: blocked',rejected:'Request rejected'};
+    const GT={accepted:'The query passed the safety guard and ran.',blocked:'The safety guard stopped the query.',rejected:'No query was run: the assistant declined the request or did not need data.'};
+    let h=g?`<div class="guard ${g}" title="${esc(GT[g])}">${GL[g]}</div>`+(d.guardNote&&g!=='accepted'?`<div class="gnote">${esc(d.guardNote)}</div>`:''):'';
+    h+=md(d.answer||'No answer returned.');
     if(d.chartUrl) h+=`<img src="${esc(d.chartUrl)}" alt="Chart for: ${esc(text)}">`;
     if(d.sql) h+=`<details><summary>Query used</summary><pre>${esc(d.sql)}</pre></details>`;
     if(d.durationMs) h+=`<div class="meta">${(d.durationMs/1000).toFixed(1)} s</div>`;
@@ -268,6 +283,29 @@ q.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefau
 document.querySelectorAll('.chip').forEach(c=>c.onclick=()=>{q.value='';ask(c.textContent)});
 $('reset').onclick=()=>{session=crypto.randomUUID();welcome();stReset()};
 welcome();stReset();
+
+// ---------- n8n status ----------
+function pingUrl(){
+  const u=urlIn.value.trim();
+  if(!/\/webhook(-test)?\//.test(u)) return '';
+  return u.replace(/\/webhook(-test)?\/[^/?#]*$/,'/webhook/nile-ping');
+}
+function setConn(cls,text){const c=$('conn');c.className='conn '+cls;c.lastElementChild.textContent=text}
+async function checkN8n(){
+  const url=pingUrl();
+  if(!url){setConn('','Add the URL above');return}
+  try{
+    const ctl=new AbortController(); const t=setTimeout(()=>ctl.abort(),6000);
+    const r=await fetch(url,{headers:{'ngrok-skip-browser-warning':'true'},cache:'no-store',signal:ctl.signal});
+    clearTimeout(t);
+    if(!r.ok) throw new Error('status '+r.status);
+    const d=await r.json();
+    if(d&&d.ok) setConn('up','n8n active'); else throw new Error('bad reply');
+  }catch(e){setConn('down','n8n offline')}
+}
+urlIn.addEventListener('change',checkN8n);
+checkN8n(); setInterval(checkN8n,30000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkN8n()});
 
 // ---------- navigation ----------
 const views={chat:$('chat-main'),dash:$('v-dash'),schema:$('v-schema')};
