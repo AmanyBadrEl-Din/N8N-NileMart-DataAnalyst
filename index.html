@@ -26,7 +26,7 @@ main{display:flex;flex-direction:column;height:100vh;min-width:0}
 .empty{margin:auto;max-width:440px;text-align:center;color:var(--mute)}
 .empty h2{color:var(--ink);font-size:24px;margin-bottom:8px}
 .msg{max-width:760px;border-radius:var(--r);padding:12px 16px;overflow-wrap:anywhere}
-.user{align-self:flex-end;background:var(--nile);color:#fff}
+.user{align-self:flex-start;background:var(--nile);color:#fff}
 .bot{align-self:flex-start;background:var(--panel);border:1px solid var(--line);width:100%}
 .bot.err{border-color:var(--bad)}
 .bot p{margin:0 0 8px}.bot ul{margin:0 0 8px;padding-left:20px}
@@ -83,6 +83,30 @@ nav{display:flex;flex-direction:column;gap:6px}
 .chain i{font-style:normal;color:var(--mute)}
 .layers{margin:16px 0 0;padding-left:20px;font-size:14px}.layers li{margin-bottom:4px}
 @media(max-width:800px){.page{height:auto;overflow:visible}nav{flex-direction:row;flex-wrap:wrap}}
+
+#chat-main{flex-direction:row}
+.chatcol{flex:1;display:flex;flex-direction:column;min-width:0;height:100vh}
+#steps{width:300px;flex:none;background:#0d2a2f;color:#e8f3f4;border-left:1px solid #1d4a52;padding:18px 18px 24px;overflow:auto}
+#steps header{display:flex;justify-content:space-between;align-items:baseline;border-bottom:1px solid #1d4a52;padding-bottom:12px;margin-bottom:14px}
+#steps h2{font:700 16px "Bricolage Grotesque",sans-serif;color:#fff}
+#st-status{font-size:13px;color:#bcd9dc}
+#st-status.run{color:#e9c46a}#st-status.ok{color:#6fd08c}#st-status.bad{color:#ff8a78}
+#steps ol{list-style:none;margin:0;padding:0}
+#steps li{display:flex;gap:12px;margin-bottom:16px;transition:opacity .2s}
+#steps .dot{flex:none;width:12px;height:12px;border-radius:50%;margin-top:6px;background:#2c4d54}
+#steps .t{font-weight:500;font-size:15px;line-height:1.3}
+#steps .d{font-size:13px;color:#9bbcc0;line-height:1.35}
+#steps li.pending{opacity:.45}
+#steps li.skip{opacity:.4}#steps li.skip .dot{background:#51696e}
+#steps li.run .dot{background:#e9c46a;animation:pulse 1s infinite}
+#steps li.done .dot{background:#3ddc84;box-shadow:0 0 0 3px rgba(61,220,132,.2)}
+#steps li.fail .dot{background:#ff6b57;box-shadow:0 0 0 3px rgba(255,107,87,.2)}
+#steps li.fail .d{color:#ffb4a8}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+#steps .foot{font-size:12px;color:#7fa3a8;margin-top:6px;line-height:1.4}
+@keyframes pulse{0%,100%{opacity:.4}50%{opacity:1}}
+@media(max-width:1100px){#chat-main{flex-direction:column}.chatcol{height:auto;min-height:70vh}#steps{width:auto;border-left:0;border-top:1px solid #1d4a52}}
+@media(prefers-reduced-motion:reduce){#steps li.run .dot{animation:none}}
 </style>
 </head>
 <body>
@@ -108,11 +132,18 @@ nav{display:flex;flex-direction:column;gap:6px}
   <button class="link" id="reset">Start a new conversation</button>
 </aside>
 <main id="chat-main">
-  <div id="log" aria-live="polite"></div>
-  <form id="f">
-    <textarea id="q" rows="1" maxlength="500" placeholder="Ask about sales, products, customers..." aria-label="Your question"></textarea>
-    <button class="send" id="go">Ask</button>
-  </form>
+  <div class="chatcol">
+    <div id="log" aria-live="polite"></div>
+    <form id="f">
+      <textarea id="q" rows="1" maxlength="500" placeholder="Ask about sales, products, customers..." aria-label="Your question"></textarea>
+      <button class="send" id="go">Ask</button>
+    </form>
+  </div>
+  <aside id="steps" aria-label="Workflow steps">
+    <header><h2>Workflow steps</h2><span id="st-status" aria-live="polite">idle</span></header>
+    <ol id="st-list"></ol>
+    <p class="foot" id="st-foot">While a question runs, the first steps light up in the usual order. When the answer arrives, every step shows what really happened.</p>
+  </aside>
 </main>
 <main class="page" id="v-dash" hidden>
   <h2>Sales dashboard</h2>
@@ -169,28 +200,74 @@ function md(t){
   } flush(); return out;
 }
 function add(cls,html){document.querySelector('.empty')?.remove();const d=document.createElement('div');d.className='msg '+cls;d.innerHTML=html;log.appendChild(d);log.scrollTop=log.scrollHeight;return d}
+
+// ---------- workflow steps panel ----------
+const STEPS=[
+ ['Webhook','Question received from the website'],
+ ['Prepare Input','Checks the question (not empty, under 500 characters)'],
+ ['Get Schema','Reads the approved views and columns'],
+ ['AI Data Analyst','Turns the question into SQL'],
+ ['SQL Guard','One SELECT, approved views only, no personal data'],
+ ['Run Query','Read-only query on Supabase'],
+ ['Format Response','Builds the answer, and a chart when asked'],
+ ['Audit log','Request saved']
+];
+const LABEL={pending:'waiting',run:'running',done:'done',fail:'failed',skip:'skipped'};
+const stState=STEPS.map(()=>({s:'pending',n:''})); let stTimers=[];
+function drawSteps(){
+  $('st-list').innerHTML=STEPS.map((x,i)=>`<li class="${stState[i].s}"><span class="dot"></span><div><div class="t">${esc(x[0])}<span class="sr"> (${LABEL[stState[i].s]})</span></div><div class="d">${esc(stState[i].n||x[1])}</div></div></li>`).join('');
+}
+function setSt(i,s,n){stState[i]={s,n:n||''};drawSteps()}
+function stStatus(t,c){const e=$('st-status');e.textContent=t;e.className=c||''}
+function stClear(){stTimers.forEach(clearTimeout);stTimers=[]}
+function stReset(){stClear();STEPS.forEach((_,i)=>stState[i]={s:'pending',n:''});drawSteps();stStatus('idle','')}
+function stStart(){
+  stReset(); stStatus('running','run');
+  const plan=[[0,0,'run'],[250,0,'done'],[250,1,'run'],[600,1,'done'],[600,2,'run'],[1200,2,'done'],[1200,3,'run']];
+  plan.forEach(([t,i,s])=>stTimers.push(setTimeout(()=>setSt(i,s),t)));
+}
+function stFinish(list,label,cls){
+  stClear(); let t=0;
+  list.forEach(([i,s,n])=>{stTimers.push(setTimeout(()=>setSt(i,s,n),t));t+=120});
+  stTimers.push(setTimeout(()=>stStatus(label,cls),t));
+}
+function stSuccess(d,secs){
+  const q=!!d.sql, L=[[0,'done'],[1,'done'],[2,'done'],[3,'done']];
+  if(q){L.push([4,'done','Query approved']);L.push([5,'done','Rows returned from Supabase'])}
+  else{L.push([4,'skip','No query was needed or it was refused']);L.push([5,'skip','No query was run'])}
+  L.push([6,'done',d.chartUrl?'Answer built, chart drawn':'Answer built']);
+  L.push([7,'done','Request saved']);
+  stFinish(L,'done'+(secs?' · '+secs+' s':''),'ok');
+}
+function stAgentFail(){
+  stFinish([[0,'done'],[1,'done'],[2,'done'],[3,'fail','The agent could not finish'],[4,'skip'],[5,'skip'],[6,'skip','Friendly error message built'],[7,'done','Failure saved']],'failed','bad');
+}
+function stNoServer(msg){
+  stFinish([[0,'fail',msg],[1,'skip'],[2,'skip'],[3,'skip'],[4,'skip'],[5,'skip'],[6,'skip'],[7,'skip']],'failed','bad');
+}
 function welcome(){log.innerHTML='<div class="empty"><h2>What do you want to know?</h2><p>Ask a business question. Every answer shows the exact query it used, so you can check the numbers.</p></div>'}
 async function ask(text){
   const url=urlIn.value.trim();
   if(!url){add('bot err','Add your n8n webhook URL in the Connection box first.');return}
-  add('user',esc(text)); const wait=add('bot','<span class="dots"><i></i><i></i><i></i></span>'); go.disabled=true;
+  add('user',esc(text)); const wait=add('bot','<span class="dots"><i></i><i></i><i></i></span>'); go.disabled=true; stStart();
   try{
     const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json','ngrok-skip-browser-warning':'true'},body:JSON.stringify({question:text,sessionId:session})});
-    if(!r.ok) throw new Error('The server returned status '+r.status+'. Check that the workflow is published and the URL is the production one (/webhook/, not /webhook-test/).');
+    if(!r.ok){stNoServer('Server returned status '+r.status);throw new Error('The server returned status '+r.status+'. Check that the workflow is published and the URL is the production one (/webhook/, not /webhook-test/).')}
     const d=await r.json(); wait.className='msg bot'+(d.ok===false?' err':'');
+    if(d.ok===false) stAgentFail(); else stSuccess(d,d.durationMs?(d.durationMs/1000).toFixed(1):'');
     let h=md(d.answer||'No answer returned.');
     if(d.chartUrl) h+=`<img src="${esc(d.chartUrl)}" alt="Chart for: ${esc(text)}">`;
     if(d.sql) h+=`<details><summary>Query used</summary><pre>${esc(d.sql)}</pre></details>`;
     if(d.durationMs) h+=`<div class="meta">${(d.durationMs/1000).toFixed(1)} s</div>`;
     wait.innerHTML=h;
-  }catch(e){wait.className='msg bot err';wait.textContent=(e instanceof TypeError)?'Could not reach n8n. Check that Docker and ngrok are running, the URL is correct, and CORS allows this site.':e.message}
+  }catch(e){if(e instanceof TypeError) stNoServer('Could not reach n8n');wait.className='msg bot err';wait.textContent=(e instanceof TypeError)?'Could not reach n8n. Check that Docker and ngrok are running, the URL is correct, and CORS allows this site.':e.message}
   go.disabled=false; log.scrollTop=log.scrollHeight; q.focus();
 }
 $('f').addEventListener('submit',e=>{e.preventDefault();const t=q.value.trim();if(!t||go.disabled)return;q.value='';ask(t)});
 q.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();$('f').requestSubmit()}});
 document.querySelectorAll('.chip').forEach(c=>c.onclick=()=>{q.value='';ask(c.textContent)});
-$('reset').onclick=()=>{session=crypto.randomUUID();welcome()};
-welcome();
+$('reset').onclick=()=>{session=crypto.randomUUID();welcome();stReset()};
+welcome();stReset();
 
 // ---------- navigation ----------
 const views={chat:$('chat-main'),dash:$('v-dash'),schema:$('v-schema')};
