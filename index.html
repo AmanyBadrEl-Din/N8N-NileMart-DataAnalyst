@@ -10,11 +10,11 @@
 :root{--bg:#eef3f4;--panel:#fff;--ink:#10262b;--mute:#5d7378;--line:#d5e0e2;--nile:#0f6b73;--nile-d:#0a4d54;--sail:#d9a441;--bad:#b3412f;--r:10px}
 *{box-sizing:border-box}
 html,body{height:100%;margin:0}
-body{font:16px/1.5 "IBM Plex Sans",system-ui,sans-serif;color:var(--ink);background:var(--bg);display:grid;grid-template-columns:300px 1fr}
+body{font:16px/1.5 "IBM Plex Sans",system-ui,sans-serif;color:var(--ink);background:var(--bg);display:grid;grid-template-columns:300px 1fr;transition:grid-template-columns .2s}
 h1,h2{font-family:"Bricolage Grotesque",sans-serif;margin:0}
 aside{background:var(--nile-d);color:#e8f3f4;padding:24px 20px;display:flex;flex-direction:column;gap:20px;overflow:auto}
 aside h1{font-size:26px;line-height:1.1;color:#fff}
-aside h1 span{display:block;font:500 14px "IBM Plex Sans";color:var(--sail);margin-top:6px}
+aside h1 .sub2{display:block;font:500 14px "IBM Plex Sans";color:var(--sail);margin-top:6px}
 aside h2{font-size:15px;color:#bcd9dc;margin-bottom:8px}
 .chip{display:block;width:100%;text-align:left;background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(255,255,255,.18);border-radius:var(--r);padding:9px 12px;margin-bottom:8px;font:inherit;font-size:14px;cursor:pointer}
 .chip:hover{background:rgba(255,255,255,.16)}
@@ -53,6 +53,20 @@ nav{display:flex;flex-direction:column;gap:6px}
 .nav{background:none;border:1px solid transparent;color:#e8f3f4;text-align:left;padding:9px 12px;border-radius:var(--r);font:inherit;font-size:15px;cursor:pointer}
 .nav:hover{background:rgba(255,255,255,.1)}
 .nav[aria-current="page"]{background:rgba(255,255,255,.16);border-color:rgba(255,255,255,.3);font-weight:500}
+
+.coll{align-self:flex-end;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.25);color:#fff;width:32px;height:32px;border-radius:8px;cursor:pointer;font:600 16px "IBM Plex Sans";line-height:1;flex:none;margin:-8px -6px -8px 0}
+.coll:hover{background:rgba(255,255,255,.2)}
+aside h1 .full{display:inline;font:inherit;color:inherit;margin:0}
+aside h1 .short,.nav .ic{display:none}
+body.collapsed{grid-template-columns:68px 1fr}
+body.collapsed>aside{padding:14px 8px;align-items:center;gap:16px}
+body.collapsed>aside .coll{align-self:center;margin:0}
+body.collapsed>aside h1 .full,body.collapsed>aside h1 .sub2,body.collapsed>aside #chips,body.collapsed>aside #connsec h2,body.collapsed>aside #connsec label,body.collapsed>aside #connsec input,body.collapsed>aside .conn span,body.collapsed>aside #reset,body.collapsed>aside .nav .t{display:none}
+body.collapsed>aside h1 .short{display:block;font-size:20px;text-align:center}
+body.collapsed>aside .nav{padding:9px 0;width:46px;text-align:center}
+body.collapsed>aside .nav .ic{display:inline;font-weight:600}
+body.collapsed>aside .conn{padding:8px;justify-content:center}
+@media(max-width:800px){.coll{display:none}}
 [hidden]{display:none!important}
 .page{display:block;height:100vh;overflow:auto;padding:28px clamp(16px,4vw,48px) 48px;min-width:0}
 .page h2{font-size:26px;margin-bottom:4px}
@@ -61,21 +75,43 @@ nav{display:flex;flex-direction:column;gap:6px}
 .bar b{font-weight:500}.ok{color:#1b7f3b}.warn{color:var(--bad)}
 .btn{background:var(--nile);color:#fff;border:0;border-radius:8px;padding:7px 14px;font:500 14px "IBM Plex Sans";cursor:pointer;margin-left:auto}
 .btn:disabled{opacity:.5;cursor:wait}
-.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:18px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(148px,1fr));gap:12px;margin-bottom:18px}
 .kpi{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;border-top:3px solid var(--nile)}
 .kpi:nth-child(even){border-top-color:var(--sail)}
-.kpi .l{font-size:13px;color:var(--mute)}.kpi .v{font:700 24px "Bricolage Grotesque",sans-serif;margin:2px 0}.kpi .n{font-size:12px;color:var(--mute)}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:14px}
+.kpi .l{font-size:13px;color:var(--mute)}.kpi .v small{font:500 12px "IBM Plex Sans";color:var(--mute)}.kpi .v{font:700 22px "Bricolage Grotesque",sans-serif;margin:2px 0}.kpi .n{font-size:12px;color:var(--mute)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,470px),1fr));gap:14px}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:16px}
 .card.wide{grid-column:1/-1}
 .card h3{margin:0 0 2px;font:700 16px "Bricolage Grotesque",sans-serif}
 .card .cap{font-size:12px;color:var(--mute);margin:0 0 10px}
 .cv{position:relative;height:280px}.card.wide .cv{height:320px}
 .note{font-size:12px;color:var(--mute);margin-top:14px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:6px 12px;font:500 14px "IBM Plex Sans";cursor:pointer}
+.seg button:hover{border-color:var(--nile)}
+.seg button[aria-pressed="true"]{background:var(--nile);color:#fff;border-color:var(--nile)}
+.bar .lbl{font-weight:500}
+.sec{font:700 20px "Bricolage Grotesque",sans-serif;margin:28px 0 2px;color:var(--nile-d)}
+.secs{font-size:13px;color:var(--mute);margin:0 0 12px}
+.kpi .d{font-size:12px;font-weight:500;margin-top:3px}
+.d.up{color:#1b7f3b}.d.dn{color:#b3261e}.d.na{color:var(--mute)}
+.ins{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--sail);border-radius:var(--r);padding:12px 16px;margin-bottom:6px}
+.ins h3{margin:0 0 6px;font:700 15px "Bricolage Grotesque",sans-serif}
+.ins ul{margin:0;padding-left:18px;font-size:14px}.ins li{margin:2px 0}
+.cv[data-empty]::after{content:attr(data-empty);position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;color:var(--mute);font-size:13px;padding:0 24px}
+.cv[data-empty] canvas{visibility:hidden}
+.tw{overflow-x:auto}
+table.dt{border-collapse:collapse;width:100%;font-size:13px}
+table.dt th,table.dt td{padding:7px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+table.dt th:first-child,table.dt td:first-child{text-align:left}
+table.dt th{font-weight:500;color:var(--mute);font-size:12px}
+.sb{display:inline-block;height:8px;border-radius:4px;background:var(--nile);vertical-align:middle;margin-right:6px}
+.card.tall .cv{height:340px}
+
 .msgbox{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;margin-bottom:14px}
 .msgbox.err{border-color:var(--bad)}
 .schema{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:12px;overflow-x:auto}
-.schema svg{min-width:760px;width:100%;aspect-ratio:1000/552;height:auto;display:block}
+.schema svg{min-width:760px;width:100%;aspect-ratio:1000/580;height:auto;display:block}
 .wf{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px;margin-top:16px}
 .wf .card h3{font-size:15px}.wf p{margin:4px 0 10px;font-size:14px;color:var(--mute)}
 .chain{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;font-size:12px}
@@ -120,11 +156,12 @@ nav{display:flex;flex-direction:column;gap:6px}
 </head>
 <body>
 <aside>
-  <h1>Nile Mart Analyst<span>Ask your sales data in plain language</span></h1>
+  <button class="coll" id="coll" aria-label="Collapse the sidebar" aria-expanded="true" title="Collapse or expand the sidebar">&#8249;</button>
+  <h1><span class="full">Nile Mart Analyst</span><span class="short">NM</span><span class="sub2">Ask your sales data in plain language</span></h1>
   <nav aria-label="Pages">
-    <button class="nav" data-view="chat" aria-current="page">Assistant</button>
-    <button class="nav" data-view="dash">Dashboard</button>
-    <button class="nav" data-view="schema">Workflow schema</button>
+    <button class="nav" data-view="chat" aria-current="page" title="Assistant"><span class="t">Assistant</span><span class="ic">A</span></button>
+    <button class="nav" data-view="dash" title="Dashboard"><span class="t">Dashboard</span><span class="ic">D</span></button>
+    <button class="nav" data-view="schema" title="Workflow schema"><span class="t">Workflow schema</span><span class="ic">W</span></button>
   </nav>
   <section class="hide-m" id="chips">
     <h2>Try asking</h2>
@@ -133,7 +170,7 @@ nav{display:flex;flex-direction:column;gap:6px}
     <button class="chip">Show monthly revenue for the last 6 months as a chart</button>
     <button class="chip">Which category sells best, and how does it compare to last quarter?</button>
   </section>
-  <section>
+  <section id="connsec">
     <h2>Connection</h2>
     <label for="url">n8n webhook URL</label>
     <input id="url" placeholder="https://your-name.ngrok-free.dev/webhook/nile-analyst" autocomplete="off">
@@ -158,23 +195,55 @@ nav{display:flex;flex-direction:column;gap:6px}
 <main class="page" id="v-dash" hidden>
   <h2>Sales dashboard</h2>
   <p class="sub">Live figures from the Nile Mart database. Revenue and profit count completed orders only, shipping excluded. Amounts in EGP.</p>
+  <div class="bar" id="frange"><span class="lbl">Period</span><div class="seg" role="group" aria-label="Choose the period">
+    <button type="button" data-r="7d" aria-pressed="false">Last 7 days</button>
+    <button type="button" data-r="30d" aria-pressed="false">Last 30 days</button>
+    <button type="button" data-r="3m" aria-pressed="false">Last 3 months</button>
+    <button type="button" data-r="all" aria-pressed="true">All time</button></div>
+    <span id="pinfo" style="font-size:13px;color:var(--mute)"></span></div>
   <div class="bar" id="dbar"><span>Not loaded yet.</span><button class="btn" id="dref">Refresh</button></div>
   <div id="dmsg"></div>
   <div class="kpis" id="kpis"></div>
+  <div class="ins" id="ins" hidden><h3>What stands out</h3><ul id="insl"></ul></div>
+
+  <h3 class="sec">Sales performance</h3>
+  <p class="secs">Where the money comes from and how much of it is kept as profit.</p>
   <div class="grid">
     <div class="card wide"><h3>Revenue and profit by month</h3><p class="cap" id="mcap">Completed orders</p><div class="cv"><canvas id="c-month" role="img" aria-label="Revenue and gross profit by month"></canvas></div></div>
     <div class="card"><h3>Revenue by category</h3><p class="cap">Share of completed-order revenue</p><div class="cv"><canvas id="c-cat" role="img" aria-label="Revenue by category"></canvas></div></div>
+    <div class="card"><h3>Profitability by category</h3><p class="cap" id="pcap">Revenue, gross profit and profit margin</p><div class="cv"><canvas id="c-prof" role="img" aria-label="Revenue and gross profit by category"></canvas></div></div>
+  </div>
+
+  <h3 class="sec">Product and regional performance</h3>
+  <p class="secs">Which products and regions carry the business.</p>
+  <div class="grid">
     <div class="card"><h3>Top 8 products</h3><p class="cap">By revenue, completed orders</p><div class="cv"><canvas id="c-prod" role="img" aria-label="Top products by revenue"></canvas></div></div>
     <div class="card"><h3>Revenue by region</h3><p class="cap" id="rcap">Share of completed-order revenue</p><div class="cv"><canvas id="c-reg" role="img" aria-label="Revenue by region"></canvas></div></div>
-    <div class="card"><h3>Orders by status</h3><p class="cap">All orders, every status</p><div class="cv"><canvas id="c-stat" role="img" aria-label="Orders by status"></canvas></div></div>
-    <div class="card"><h3>Orders per month</h3><p class="cap">Completed orders</p><div class="cv"><canvas id="c-ord" role="img" aria-label="Completed orders per month"></canvas></div></div>
   </div>
-  <p class="note">Data comes from the five approved analytics views through a read-only database role. No customer names, emails or phone numbers are included.</p>
+
+  <h3 class="sec">Orders and customers</h3>
+  <p class="secs">How orders flow and which customer groups are worth the most.</p>
+  <div class="grid">
+    <div class="card"><h3>Orders by status</h3><p class="cap">All orders placed in the period, every status</p><div class="cv"><canvas id="c-stat" role="img" aria-label="Orders by status"></canvas></div></div>
+    <div class="card"><h3>Customer segment analysis</h3><p class="cap" id="segcap">Completed orders by customer segment</p><div class="tw" id="segt"></div><div class="cv" style="height:170px;margin-top:10px"><canvas id="c-seg" role="img" aria-label="Average order value by customer segment"></canvas></div></div>
+    <div class="card wide"><h3>Orders per month, compared with the previous month</h3><p class="cap" id="ocap">Completed orders</p><div class="cv"><canvas id="c-ord" role="img" aria-label="Completed orders per month"></canvas></div></div>
+  </div>
+
+  <h3 class="sec">Returns and quality</h3>
+  <p class="secs">What comes back, what it costs, and why customers say it came back.</p>
+  <div class="grid">
+    <div class="card wide"><h3>Returns by month</h3><p class="cap" id="rmcap">Number of returns and money refunded, by the month the return was recorded</p><div class="cv"><canvas id="c-rmon" role="img" aria-label="Returns and refunds by month"></canvas></div></div>
+    <div class="card"><h3>Refunds by category</h3><p class="cap" id="rccap">Money refunded in the period, by product category</p><div class="cv"><canvas id="c-rcat" role="img" aria-label="Refunds by category"></canvas></div></div>
+    <div class="card"><h3>Return rate by product</h3><p class="cap" id="rpcap">Returned items ÷ items sold, products with at least 5 items sold</p><div class="cv"><canvas id="c-rprod" role="img" aria-label="Return rate by product"></canvas></div></div>
+    <div class="card"><h3>AI-detected return issues</h3><p class="cap" id="aicap">Most common issues found by the AI in return descriptions</p><div class="cv"><canvas id="c-ai" role="img" aria-label="AI-detected return issues"></canvas></div></div>
+    <div class="card"><h3>AI-detected issues by category</h3><p class="cap">Which product categories each issue belongs to</p><div class="cv"><canvas id="c-aicat" role="img" aria-label="AI-detected issues by product category"></canvas></div></div>
+  </div>
+  <p class="note">Data comes from the five approved analytics views through a read-only database role, fetched by n8n. No customer names, emails, phone numbers or original return descriptions are included. The period buttons count back from the latest date in the data (not from today), and the three monthly charts always show the full data period. Returns are counted by the date the return was recorded, except return rate, which follows the original order date.</p>
 </main>
 <main class="page" id="v-schema" hidden>
   <h2>Workflow schema</h2>
   <p class="sub">How a question travels from this website to the database and back.</p>
-  <div class="schema"><svg viewBox="0 0 1000 552" role="img" aria-labelledby="schT schD" xmlns="http://www.w3.org/2000/svg" font-family="IBM Plex Sans,system-ui,sans-serif"><title id="schT">Workflow schema</title><desc id="schD">Website sends the question to the Main Analyst workflow. The AI agent (Groq, with Gemini as backup) calls the Safe SQL Runner workflow, which checks the query and reads five safe views in Supabase. Answers and errors are logged to the audit table.</desc><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#5d7378"/></marker></defs><rect x="20" y="8" width="260" height="40" rx="8" fill="#e3edf7" stroke="#2f5d8a" stroke-width="1.5"/><text x="150.0" y="25.0" text-anchor="middle" font-size="11" font-weight="600" fill="#10262b">Website (GitHub Pages)</text><text x="150.0" y="41.0" text-anchor="middle" font-size="10" fill="#5d7378">Chat, Dashboard, Workflow schema</text><rect x="8" y="60" width="984" height="240" rx="12" fill="#ffffff" stroke="#d5e0e2"/><text x="22" y="80" font-size="11" font-weight="700" fill="#0a4d54" letter-spacing=".04em">WORKFLOW 02: MAIN ANALYST, WITH STATUS PING AND BACKUP MODEL</text><rect x="20" y="92" width="120" height="48" rx="8" fill="#e3edf7" stroke="#2f5d8a" stroke-width="1.5"/><text x="80.0" y="113.0" text-anchor="middle" font-size="11" font-weight="600" fill="#10262b">Webhook</text><text x="80.0" y="129.0" text-anchor="middle" font-size="10" fill="#5d7378">Webhook</text><rect x="161" y="92" width="120" height="48" rx="8" fill="#eef1f2" stroke="#5d7378" stroke-width="1.5"/><text x="221.0" y="113.0" text-anchor="middle" font-size="11" font-weight="600" fill="#10262b">Prepare Input</text><text x="221.0" y="129.0" text-anchor="middle" font-size="10" fill="#5d7378">Code</text><rect x="302" y="92" width="120" height="48" rx="8" fill="#dff0f1" stroke="#0f6b73" stroke-width="1.5"/><text x="362.0" y="113.0" text-anchor="middle" font-size="11" font-weight="600" fill="#10262b">Get Schema</text><text x="362.0" y="129.0" text-anchor="middle" font-size="10" fill="#5d7378">Postgres (reads)</text><rect x="443" y="92" width="120" height="48" rx="8" fill="#eef1f2" stroke="#5d7378" stroke-width="1.5"/><text x="503.0" y="113.0" text-anchor="middle" font-size="11" font-weight="600" fill="#10262b">Build Schema Context</text><text x="503.0" y="129.0" text-anchor="middle" font-size="10" fill="#5d7378">Code</text><rect x="584" y="92" width="120" height="48" rx="8" fill="#ece6f6" stroke="#6b4fa0" stroke-width="1.5"/><text x="644.0" y="113.0" text-anchor="middle" font-size="11" font-weight="600" fill="#10262b">AI Data Analyst</text><text x="644.0" y="129.0" text-anchor="middle" font-size="10" fill="#5d7378">AI Agent</text><rect x="725" y="92" width="120" height="48" rx="8" fill="#eef1f2" stroke="#5d7378" stroke-width="1.5"/><text x="785.0" y="113.0" text-anchor="middle" font-size="11" font-weight="600" fill="#10262b">Format Response</text><text x="785.0" y="129.0" text-anchor="middle" font-size="10" fill="#5d7378">Code (guard, chart)</text><rect x="866" y="92" width="120" height="48" rx="8" fill="#e3edf7" stroke="#2f5d8a" stroke-width="1.5"/><text x="926.0" y="113.0" text-anchor="middle" font-size="11" font-weight="600" fill="#10262b">Respond Success</text><text x="926.0" y="129.0" text-anchor="middle" font-size="10" fill="#5d7378">Respond to Webhook</text><path d="M80,48 L80,92" fill="none" stroke="#5d7378" stroke-width="1.5"  marker-end="url(#ah)"/><path d="M140,116 L161,116" fill="none" stroke="#5d7378" stroke-width="1.5"  marker-end="url(#ah)"/><path d="M281,116 L302,116" fill="none" stroke="#5d7378" stroke-width="1.5"  marker-end="url(#ah)"/><path d="M422,116 L443,116" fill="none" stroke="#5d7378" stroke-width="1.5"  marker-end="url(#ah)"/><path d="M563,116 L584,116" fill="none" stroke="#5d7378" stroke-width="1.5"  marker-end="url(#ah)"/><path d="M704,116 L725,116" fill="none" stroke="#5d7378" stroke-width="1.5"  marker-end="url(#ah)"/><path d="M845,116 L866,116" fill="none" stroke="#5d7378" stroke-width="1.5"  marker-end="url(#ah)"/><rect x="20" y="170" width="120" height="48" rx="8" fill="#fbefd3" stroke="#b07d12" stroke-width="1.5"/><text x="80.0" y="191.0" text-anchor="middle" font-size="11" font-weight="600" fill="#10262b">Log Agent Error</text><text x="80.0" y="207.0" text-anchor="middle" font-size="10" fill="#5d7378">Postgres (log)</text><rect x="161" y="170" width="120" height="48" rx="8" fill="#e3edf7" stroke="#2f5d8a" stroke-width="1.5"/><text x="221.0" y="191.0" text-anchor="middle" font-size="11" font-weight="600" fill="#10262b">Respond Error</text><text x="221.0" y="207.0" text-anchor="middle" font-size="10" fill="#5d7378">Respond to Webhook</text><rect x="302" y="170" width="120" height="48" rx="8" fill="#eef1f2" stroke="#5d7378" stroke-width="1.5"/><text x="362.0" y="191.0" text-anchor="middle" font-size="11" font-weight="600" fill="#10262b">Build Friendly Error</text><text x="362.0" y="207.0" text-anchor="middle" font-size="10" fill="#5d7378">Code</text><rect x="443" y="170" width="120" height="48" rx="8" fill="#ece6f6" stroke="#6b4fa0" stroke-width="1.5"/><text x="503.0" y="191.0" text-anchor="middle" font-size="11" font-weight="600" fill="#10262b">Groq Chat Model</text><text x="503.0" y="207.0" text-anchor="middle" font-size="10" fill="#5d7378">gpt-oss-120b (Groq)</text><rect x="584" y="170" width="120" height="48" rx="8" fill="#ece6f6" stroke="#6b4fa0" stroke-width="1.5"/><text x="644.0" y="191.0" text-anchor="middle" font-size="11" font-weight="600" fill="#10262b">Chat Memory</text><text x="644.0" y="207.0" text-anchor="middle" font-size="10" fill="#5d7378">Simple Memory</text><rect x="725" y="170" width="120" height="48" rx="8" fill="#ece6f6" stroke="#6b4fa0" stroke-width="1.5"/><text x="785.0" y="191.0" text-anchor="middle" font-size="11" font-weight="600" fill="#10262b">run_sql</text><text x="785.0" y="207.0" text-anchor="middle" font-size="10" fill="#5d7378">Call n8n Workflow Tool</text><rect x="866" y="170" width="120" height="48" rx="8" fill="#fbefd3" stroke="#b07d12" stroke-width="1.5"/><text x="926.0" y="191.0" text-anchor="middle" font-size="11" font-weight="600" fill="#10262b">Log to Audit Table</text><text x="926.0" y="207.0" text-anchor="middle" font-size="10" fill="#5d7378">Postgres (log)</text><rect x="78" y="162" width="58" height="15" rx="7" fill="#10262b"/><text x="107" y="173" text-anchor="middle" font-size="8.5" font-weight="600" fill="#fff">audit log</text><rect x="924" y="162" width="58" height="15" rx="7" fill="#10262b"/><text x="953" y="173" text-anchor="middle" font-size="8.5" font-weight="600" fill="#fff">audit log</text><path d="M590,140 L362,170" fill="none" stroke="#5d7378" stroke-width="1.5"  marker-end="url(#ah)"/><text x="440" y="150" font-size="10" fill="#5d7378">on error</text><path d="M302,194 L281,194" fill="none" stroke="#5d7378" stroke-width="1.5"  marker-end="url(#ah)"/><path d="M362,218 L362,226 L80,226 L80,218" fill="none" stroke="#5d7378" stroke-width="1.5"  marker-end="url(#ah)"/><path d="M503,170 L620,140" fill="none" stroke="#5d7378" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#ah)"/><path d="M644,170 L644,140" fill="none" stroke="#5d7378" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#ah)"/><path d="M785,170 L668,140" fill="none" stroke="#5d7378" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#ah)"/><path d="M835,140 L900,170" fill="none" stroke="#5d7378" stroke-width="1.5"  marker-end="url(#ah)"/><rect x="443" y="242" width="120" height="48" rx="8" fill="#ece6f6" stroke="#6b4fa0" stroke-width="1.5"/><text x="503.0" y="263" text-anchor="middle" font-size="11" font-weight="600" fill="#10262b">Gemini Backup</text><text x="503.0" y="279" text-anchor="middle" font-size="10" fill="#5d7378">gemini-3.5-flash-lite</text><path d="M563,266 L573,266 L573,152 L612,140" fill="none" stroke="#5d7378" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#ah)"/><text x="470" y="236" font-size="10" fill="#5d7378">used only if Groq fails</text><rect x="20" y="242" width="120" height="48" rx="8" fill="#e3edf7" stroke="#2f5d8a" stroke-width="1.5"/><text x="80.0" y="263" text-anchor="middle" font-size="11" font-weight="600" fill="#10262b">Ping Webhook</text><text x="80.0" y="279" text-anchor="middle" font-size="10" fill="#5d7378">Webhook (GET)</text><rect x="161" y="242" width="120" height="48" rx="8" fill="#e3edf7" stroke="#2f5d8a" stroke-width="1.5"/><text x="221.0" y="263" text-anchor="middle" font-size="11" font-weight="600" fill="#10262b">Respond Ping</text><text x="221.0" y="279" text-anchor="middle" font-size="10" fill="#5d7378">Respond to Webhook</text><path d="M140,266 L161,266" fill="none" stroke="#5d7378" stroke-width="1.5" marker-end="url(#ah)"/><text x="296" y="258" font-size="10" fill="#5d7378">Status check: shows</text><text x="296" y="271" font-size="10" fill="#5d7378">n8n active or offline</text><path d="M785,218 L785,286" fill="none" stroke="#5d7378" stroke-width="1.5" marker-end="url(#ah)"/><g transform="translate(0,68)"><rect x="8" y="244" width="984" height="160" rx="12" fill="#ffffff" stroke="#d5e0e2"/><text x="22" y="264" font-size="11" font-weight="700" fill="#0a4d54" letter-spacing=".04em">WORKFLOW 01: SAFE SQL RUNNER (called by the agent)</text><rect x="725" y="276" width="120" height="48" rx="8" fill="#e3edf7" stroke="#2f5d8a" stroke-width="1.5"/><text x="785.0" y="297.0" text-anchor="middle" font-size="11" font-weight="600" fill="#10262b">When called by Agent</text><text x="785.0" y="313.0" text-anchor="middle" font-size="10" fill="#5d7378">Execute Workflow Trigger</text><rect x="584" y="276" width="120" height="48" rx="8" fill="#eef1f2" stroke="#5d7378" stroke-width="1.5"/><text x="644.0" y="297.0" text-anchor="middle" font-size="11" font-weight="600" fill="#10262b">SQL Guard</text><text x="644.0" y="313.0" text-anchor="middle" font-size="10" fill="#5d7378">Code</text><rect x="443" y="276" width="120" height="48" rx="8" fill="#eef1f2" stroke="#5d7378" stroke-width="1.5"/><text x="503.0" y="297.0" text-anchor="middle" font-size="11" font-weight="600" fill="#10262b">Query allowed?</text><text x="503.0" y="313.0" text-anchor="middle" font-size="10" fill="#5d7378">If</text><rect x="302" y="276" width="120" height="48" rx="8" fill="#dff0f1" stroke="#0f6b73" stroke-width="1.5"/><text x="362.0" y="297.0" text-anchor="middle" font-size="11" font-weight="600" fill="#10262b">Run Query</text><text x="362.0" y="313.0" text-anchor="middle" font-size="10" fill="#5d7378">Postgres (reads)</text><rect x="20" y="276" width="240" height="48" rx="8" fill="#10262b" stroke="#10262b" stroke-width="1.5"/><text x="140.0" y="297.0" text-anchor="middle" font-size="11" font-weight="600" fill="#fff">Supabase PostgreSQL</text><text x="140.0" y="313.0" text-anchor="middle" font-size="10" fill="#bcd9dc">5 safe views (schema analytics)</text><path d="M785,218 L785,276" fill="none" stroke="#5d7378" stroke-width="1.5"  marker-end="url(#ah)"/><path d="M725,300 L704,300" fill="none" stroke="#5d7378" stroke-width="1.5"  marker-end="url(#ah)"/><path d="M584,300 L563,300" fill="none" stroke="#5d7378" stroke-width="1.5"  marker-end="url(#ah)"/><path d="M443,300 L422,300" fill="none" stroke="#5d7378" stroke-width="1.5"  marker-end="url(#ah)"/><text x="424" y="290" font-size="10" fill="#5d7378">allowed</text><path d="M302,300 L260,300" fill="none" stroke="#5d7378" stroke-width="1.5"  marker-end="url(#ah)"/><rect x="443" y="346" width="120" height="48" rx="8" fill="#fbefd3" stroke="#b07d12" stroke-width="1.5"/><text x="503.0" y="367.0" text-anchor="middle" font-size="11" font-weight="600" fill="#10262b">Log Blocked Attempt</text><text x="503.0" y="383.0" text-anchor="middle" font-size="10" fill="#5d7378">Postgres (log)</text><rect x="584" y="346" width="120" height="48" rx="8" fill="#eef1f2" stroke="#5d7378" stroke-width="1.5"/><text x="644.0" y="367.0" text-anchor="middle" font-size="11" font-weight="600" fill="#10262b">Blocked Response</text><text x="644.0" y="383.0" text-anchor="middle" font-size="10" fill="#5d7378">Code</text><rect x="20" y="346" width="240" height="48" rx="8" fill="#10262b" stroke="#10262b" stroke-width="1.5"/><text x="140.0" y="367.0" text-anchor="middle" font-size="11" font-weight="600" fill="#fff">Audit log table</text><text x="140.0" y="383.0" text-anchor="middle" font-size="10" fill="#bcd9dc">public.query_audit_log</text><path d="M503,324 L503,346" fill="none" stroke="#5d7378" stroke-width="1.5"  marker-end="url(#ah)"/><text x="511" y="338" font-size="10" fill="#5d7378">blocked</text><rect x="508" y="338" width="58" height="15" rx="7" fill="#10262b"/><text x="537" y="349" text-anchor="middle" font-size="8.5" font-weight="600" fill="#fff">audit log</text><path d="M563,370 L584,370" fill="none" stroke="#5d7378" stroke-width="1.5"  marker-end="url(#ah)"/><path d="M443,370 L260,370" fill="none" stroke="#5d7378" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#ah)"/><text x="722" y="378" font-size="10" fill="#5d7378">Rows (max 200) or the</text><text x="722" y="391" font-size="10" fill="#5d7378">block reason return to the agent</text><rect x="20" y="424" width="14" height="14" rx="3" fill="#e3edf7" stroke="#2f5d8a" stroke-width="1.5"/><text x="40" y="436" font-size="11" fill="#10262b">Entry / exit</text><rect x="125" y="424" width="14" height="14" rx="3" fill="#eef1f2" stroke="#5d7378" stroke-width="1.5"/><text x="145" y="436" font-size="11" fill="#10262b">Code or logic</text><rect x="245" y="424" width="14" height="14" rx="3" fill="#dff0f1" stroke="#0f6b73" stroke-width="1.5"/><text x="265" y="436" font-size="11" fill="#10262b">Reads data (read-only role)</text><rect x="445" y="424" width="14" height="14" rx="3" fill="#fbefd3" stroke="#b07d12" stroke-width="1.5"/><text x="465" y="436" font-size="11" fill="#10262b">Writes the audit log (insert-only role)</text><rect x="700" y="424" width="14" height="14" rx="3" fill="#ece6f6" stroke="#6b4fa0" stroke-width="1.5"/><text x="720" y="436" font-size="11" fill="#10262b">AI agent parts</text><rect x="825" y="424" width="14" height="14" rx="3" fill="#10262b" stroke="#10262b" stroke-width="1.5"/><text x="845" y="436" font-size="11" fill="#10262b">Database table</text><text x="20" y="458" font-size="10" fill="#5d7378">Solid arrow = data flow. Dashed arrow = connected sub-node or a write to the audit log.</text><text x="20" y="471" font-size="10" fill="#5d7378">Every yellow box (Log Agent Error, Log to Audit Table, Log Blocked Attempt) writes one row to public.query_audit_log. Workflows 03 and 04 write to it too.</text></g></svg></div>
+  <div class="schema"><svg viewBox="0 0 1000 580" role="img" aria-labelledby="schT schD" xmlns="http://www.w3.org/2000/svg" font-family="IBM Plex Sans,system-ui,sans-serif"><title id="schT">Workflow schema</title><desc id="schD">Website sends the question to the Main Analyst workflow. The AI agent (Groq, with Gemini as backup) calls the Safe SQL Runner workflow, which checks the query and reads five safe views in Supabase. Answers and errors are logged to the audit table.</desc><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#5d7378"/></marker></defs><rect x="20" y="8" width="260" height="40" rx="8" fill="#e3edf7" stroke="#2f5d8a" stroke-width="1.5"/><text x="150.0" y="25.0" text-anchor="middle" font-size="11" font-weight="600" fill="#10262b">Website (GitHub Pages)</text><text x="150.0" y="41.0" text-anchor="middle" font-size="10" fill="#5d7378">Chat, Dashboard, Workflow schema</text><rect x="8" y="60" width="984" height="240" rx="12" fill="#ffffff" stroke="#d5e0e2"/><text x="22" y="80" font-size="11" font-weight="700" fill="#0a4d54" letter-spacing=".04em">WORKFLOW 02: MAIN ANALYST, WITH STATUS PING AND BACKUP MODEL</text><rect x="20" y="92" width="120" height="48" rx="8" fill="#e3edf7" stroke="#2f5d8a" stroke-width="1.5"/><text x="80.0" y="113.0" text-anchor="middle" font-size="11" font-weight="600" fill="#10262b">Webhook</text><text x="80.0" y="129.0" text-anchor="middle" font-size="10" fill="#5d7378">Webhook</text><rect x="161" y="92" width="120" height="48" rx="8" fill="#eef1f2" stroke="#5d7378" stroke-width="1.5"/><text x="221.0" y="113.0" text-anchor="middle" font-size="11" font-weight="600" fill="#10262b">Prepare Input</text><text x="221.0" y="129.0" text-anchor="middle" font-size="10" fill="#5d7378">Code</text><rect x="302" y="92" width="120" height="48" rx="8" fill="#dff0f1" stroke="#0f6b73" stroke-width="1.5"/><text x="362.0" y="113.0" text-anchor="middle" font-size="11" font-weight="600" fill="#10262b">Get Schema</text><text x="362.0" y="129.0" text-anchor="middle" font-size="10" fill="#5d7378">Postgres (reads)</text><rect x="443" y="92" width="120" height="48" rx="8" fill="#eef1f2" stroke="#5d7378" stroke-width="1.5"/><text x="503.0" y="113.0" text-anchor="middle" font-size="11" font-weight="600" fill="#10262b">Build Schema Context</text><text x="503.0" y="129.0" text-anchor="middle" font-size="10" fill="#5d7378">Code</text><rect x="584" y="92" width="120" height="48" rx="8" fill="#ece6f6" stroke="#6b4fa0" stroke-width="1.5"/><text x="644.0" y="113.0" text-anchor="middle" font-size="11" font-weight="600" fill="#10262b">AI Data Analyst</text><text x="644.0" y="129.0" text-anchor="middle" font-size="10" fill="#5d7378">AI Agent</text><rect x="725" y="92" width="120" height="48" rx="8" fill="#eef1f2" stroke="#5d7378" stroke-width="1.5"/><text x="785.0" y="113.0" text-anchor="middle" font-size="11" font-weight="600" fill="#10262b">Format Response</text><text x="785.0" y="129.0" text-anchor="middle" font-size="10" fill="#5d7378">Code (guard, chart)</text><rect x="866" y="92" width="120" height="48" rx="8" fill="#e3edf7" stroke="#2f5d8a" stroke-width="1.5"/><text x="926.0" y="113.0" text-anchor="middle" font-size="11" font-weight="600" fill="#10262b">Respond Success</text><text x="926.0" y="129.0" text-anchor="middle" font-size="10" fill="#5d7378">Respond to Webhook</text><path d="M80,48 L80,92" fill="none" stroke="#5d7378" stroke-width="1.5"  marker-end="url(#ah)"/><path d="M140,116 L161,116" fill="none" stroke="#5d7378" stroke-width="1.5"  marker-end="url(#ah)"/><path d="M281,116 L302,116" fill="none" stroke="#5d7378" stroke-width="1.5"  marker-end="url(#ah)"/><path d="M422,116 L443,116" fill="none" stroke="#5d7378" stroke-width="1.5"  marker-end="url(#ah)"/><path d="M563,116 L584,116" fill="none" stroke="#5d7378" stroke-width="1.5"  marker-end="url(#ah)"/><path d="M704,116 L725,116" fill="none" stroke="#5d7378" stroke-width="1.5"  marker-end="url(#ah)"/><path d="M845,116 L866,116" fill="none" stroke="#5d7378" stroke-width="1.5"  marker-end="url(#ah)"/><rect x="20" y="170" width="120" height="48" rx="8" fill="#fbefd3" stroke="#b07d12" stroke-width="1.5"/><text x="80.0" y="191.0" text-anchor="middle" font-size="11" font-weight="600" fill="#10262b">Log Agent Error</text><text x="80.0" y="207.0" text-anchor="middle" font-size="10" fill="#5d7378">Postgres (log)</text><rect x="161" y="170" width="120" height="48" rx="8" fill="#e3edf7" stroke="#2f5d8a" stroke-width="1.5"/><text x="221.0" y="191.0" text-anchor="middle" font-size="11" font-weight="600" fill="#10262b">Respond Error</text><text x="221.0" y="207.0" text-anchor="middle" font-size="10" fill="#5d7378">Respond to Webhook</text><rect x="302" y="170" width="120" height="48" rx="8" fill="#eef1f2" stroke="#5d7378" stroke-width="1.5"/><text x="362.0" y="191.0" text-anchor="middle" font-size="11" font-weight="600" fill="#10262b">Build Friendly Error</text><text x="362.0" y="207.0" text-anchor="middle" font-size="10" fill="#5d7378">Code</text><rect x="443" y="170" width="120" height="48" rx="8" fill="#ece6f6" stroke="#6b4fa0" stroke-width="1.5"/><text x="503.0" y="191.0" text-anchor="middle" font-size="11" font-weight="600" fill="#10262b">Groq Chat Model</text><text x="503.0" y="207.0" text-anchor="middle" font-size="10" fill="#5d7378">gpt-oss-120b (Groq)</text><rect x="584" y="170" width="120" height="48" rx="8" fill="#ece6f6" stroke="#6b4fa0" stroke-width="1.5"/><text x="644.0" y="191.0" text-anchor="middle" font-size="11" font-weight="600" fill="#10262b">Chat Memory</text><text x="644.0" y="207.0" text-anchor="middle" font-size="10" fill="#5d7378">Simple Memory</text><rect x="725" y="170" width="120" height="48" rx="8" fill="#ece6f6" stroke="#6b4fa0" stroke-width="1.5"/><text x="785.0" y="191.0" text-anchor="middle" font-size="11" font-weight="600" fill="#10262b">run_sql</text><text x="785.0" y="207.0" text-anchor="middle" font-size="10" fill="#5d7378">Call n8n Workflow Tool</text><rect x="866" y="170" width="120" height="48" rx="8" fill="#fbefd3" stroke="#b07d12" stroke-width="1.5"/><text x="926.0" y="191.0" text-anchor="middle" font-size="11" font-weight="600" fill="#10262b">Log to Audit Table</text><text x="926.0" y="207.0" text-anchor="middle" font-size="10" fill="#5d7378">Postgres (log)</text><rect x="78" y="162" width="58" height="15" rx="7" fill="#10262b"/><text x="107" y="173" text-anchor="middle" font-size="8.5" font-weight="600" fill="#fff">audit log</text><rect x="924" y="162" width="58" height="15" rx="7" fill="#10262b"/><text x="953" y="173" text-anchor="middle" font-size="8.5" font-weight="600" fill="#fff">audit log</text><path d="M590,140 L362,170" fill="none" stroke="#5d7378" stroke-width="1.5"  marker-end="url(#ah)"/><text x="440" y="150" font-size="10" fill="#5d7378">on error</text><path d="M302,194 L281,194" fill="none" stroke="#5d7378" stroke-width="1.5"  marker-end="url(#ah)"/><path d="M362,218 L362,226 L80,226 L80,218" fill="none" stroke="#5d7378" stroke-width="1.5"  marker-end="url(#ah)"/><path d="M503,170 L620,140" fill="none" stroke="#5d7378" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#ah)"/><path d="M644,170 L644,140" fill="none" stroke="#5d7378" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#ah)"/><path d="M785,170 L668,140" fill="none" stroke="#5d7378" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#ah)"/><path d="M835,140 L900,170" fill="none" stroke="#5d7378" stroke-width="1.5"  marker-end="url(#ah)"/><rect x="443" y="242" width="120" height="48" rx="8" fill="#ece6f6" stroke="#6b4fa0" stroke-width="1.5"/><text x="503.0" y="263" text-anchor="middle" font-size="11" font-weight="600" fill="#10262b">Gemini Backup</text><text x="503.0" y="279" text-anchor="middle" font-size="10" fill="#5d7378">gemini-3.5-flash-lite</text><path d="M563,266 L573,266 L573,152 L612,140" fill="none" stroke="#5d7378" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#ah)"/><text x="470" y="236" font-size="10" fill="#5d7378">used only if Groq fails</text><rect x="20" y="242" width="120" height="48" rx="8" fill="#e3edf7" stroke="#2f5d8a" stroke-width="1.5"/><text x="80.0" y="263" text-anchor="middle" font-size="11" font-weight="600" fill="#10262b">Ping Webhook</text><text x="80.0" y="279" text-anchor="middle" font-size="10" fill="#5d7378">Webhook (GET)</text><rect x="161" y="242" width="120" height="48" rx="8" fill="#e3edf7" stroke="#2f5d8a" stroke-width="1.5"/><text x="221.0" y="263" text-anchor="middle" font-size="11" font-weight="600" fill="#10262b">Respond Ping</text><text x="221.0" y="279" text-anchor="middle" font-size="10" fill="#5d7378">Respond to Webhook</text><path d="M140,266 L161,266" fill="none" stroke="#5d7378" stroke-width="1.5" marker-end="url(#ah)"/><text x="296" y="258" font-size="10" fill="#5d7378">Status check: shows</text><text x="296" y="271" font-size="10" fill="#5d7378">n8n active or offline</text><path d="M785,218 L785,286" fill="none" stroke="#5d7378" stroke-width="1.5" marker-end="url(#ah)"/><g transform="translate(0,68)"><rect x="8" y="244" width="984" height="160" rx="12" fill="#ffffff" stroke="#d5e0e2"/><text x="22" y="264" font-size="11" font-weight="700" fill="#0a4d54" letter-spacing=".04em">WORKFLOW 01: SAFE SQL RUNNER (called by the agent)</text><rect x="725" y="276" width="120" height="48" rx="8" fill="#e3edf7" stroke="#2f5d8a" stroke-width="1.5"/><text x="785.0" y="297.0" text-anchor="middle" font-size="11" font-weight="600" fill="#10262b">When called by Agent</text><text x="785.0" y="313.0" text-anchor="middle" font-size="10" fill="#5d7378">Execute Workflow Trigger</text><rect x="584" y="276" width="120" height="48" rx="8" fill="#eef1f2" stroke="#5d7378" stroke-width="1.5"/><text x="644.0" y="297.0" text-anchor="middle" font-size="11" font-weight="600" fill="#10262b">SQL Guard</text><text x="644.0" y="313.0" text-anchor="middle" font-size="10" fill="#5d7378">Code</text><rect x="443" y="276" width="120" height="48" rx="8" fill="#eef1f2" stroke="#5d7378" stroke-width="1.5"/><text x="503.0" y="297.0" text-anchor="middle" font-size="11" font-weight="600" fill="#10262b">Query allowed?</text><text x="503.0" y="313.0" text-anchor="middle" font-size="10" fill="#5d7378">If</text><rect x="302" y="276" width="120" height="48" rx="8" fill="#dff0f1" stroke="#0f6b73" stroke-width="1.5"/><text x="362.0" y="297.0" text-anchor="middle" font-size="11" font-weight="600" fill="#10262b">Run Query</text><text x="362.0" y="313.0" text-anchor="middle" font-size="10" fill="#5d7378">Postgres (reads)</text><rect x="20" y="276" width="240" height="48" rx="8" fill="#10262b" stroke="#10262b" stroke-width="1.5"/><text x="140.0" y="297.0" text-anchor="middle" font-size="11" font-weight="600" fill="#fff">Supabase PostgreSQL</text><text x="140.0" y="313.0" text-anchor="middle" font-size="10" fill="#bcd9dc">5 safe views (schema analytics)</text><path d="M785,218 L785,276" fill="none" stroke="#5d7378" stroke-width="1.5"  marker-end="url(#ah)"/><path d="M725,300 L704,300" fill="none" stroke="#5d7378" stroke-width="1.5"  marker-end="url(#ah)"/><path d="M584,300 L563,300" fill="none" stroke="#5d7378" stroke-width="1.5"  marker-end="url(#ah)"/><path d="M443,300 L422,300" fill="none" stroke="#5d7378" stroke-width="1.5"  marker-end="url(#ah)"/><text x="424" y="290" font-size="10" fill="#5d7378">allowed</text><path d="M302,300 L260,300" fill="none" stroke="#5d7378" stroke-width="1.5"  marker-end="url(#ah)"/><rect x="443" y="346" width="120" height="48" rx="8" fill="#fbefd3" stroke="#b07d12" stroke-width="1.5"/><text x="503.0" y="367.0" text-anchor="middle" font-size="11" font-weight="600" fill="#10262b">Log Blocked Attempt</text><text x="503.0" y="383.0" text-anchor="middle" font-size="10" fill="#5d7378">Postgres (log)</text><rect x="584" y="346" width="120" height="48" rx="8" fill="#eef1f2" stroke="#5d7378" stroke-width="1.5"/><text x="644.0" y="367.0" text-anchor="middle" font-size="11" font-weight="600" fill="#10262b">Blocked Response</text><text x="644.0" y="383.0" text-anchor="middle" font-size="10" fill="#5d7378">Code</text><rect x="20" y="346" width="240" height="48" rx="8" fill="#5a3d0f" stroke="#5a3d0f" stroke-width="1.5"/><text x="140.0" y="367.0" text-anchor="middle" font-size="11" font-weight="600" fill="#fff">Audit log table</text><text x="140.0" y="383.0" text-anchor="middle" font-size="10" fill="#bcd9dc">public.query_audit_log</text><path d="M503,324 L503,346" fill="none" stroke="#5d7378" stroke-width="1.5"  marker-end="url(#ah)"/><text x="511" y="338" font-size="10" fill="#5d7378">blocked</text><rect x="508" y="338" width="58" height="15" rx="7" fill="#10262b"/><text x="537" y="349" text-anchor="middle" font-size="8.5" font-weight="600" fill="#fff">audit log</text><path d="M563,370 L584,370" fill="none" stroke="#5d7378" stroke-width="1.5"  marker-end="url(#ah)"/><path d="M443,370 L260,370" fill="none" stroke="#5d7378" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#ah)"/><text x="722" y="378" font-size="10" fill="#5d7378">Rows (max 200) or the</text><text x="722" y="391" font-size="10" fill="#5d7378">block reason return to the agent</text><rect x="20" y="424" width="14" height="14" rx="3" fill="#e3edf7" stroke="#2f5d8a" stroke-width="1.5"/><text x="40" y="436" font-size="11" fill="#10262b">Entry / exit</text><rect x="150" y="424" width="14" height="14" rx="3" fill="#eef1f2" stroke="#5d7378" stroke-width="1.5"/><text x="170" y="436" font-size="11" fill="#10262b">Code or logic</text><rect x="290" y="424" width="14" height="14" rx="3" fill="#dff0f1" stroke="#0f6b73" stroke-width="1.5"/><text x="310" y="436" font-size="11" fill="#10262b">Reads data (read-only role)</text><rect x="520" y="424" width="14" height="14" rx="3" fill="#fbefd3" stroke="#b07d12" stroke-width="1.5"/><text x="540" y="436" font-size="11" fill="#10262b">Writes the audit log (insert-only role)</text><rect x="820" y="424" width="14" height="14" rx="3" fill="#ece6f6" stroke="#6b4fa0" stroke-width="1.5"/><text x="840" y="436" font-size="11" fill="#10262b">AI agent parts</text><rect x="20" y="446" width="14" height="14" rx="3" fill="#10262b" stroke="#10262b" stroke-width="1.5"/><text x="40" y="458" font-size="11" fill="#10262b">Supabase PostgreSQL: the 5 approved views (the assistant can only read them)</text><rect x="560" y="446" width="14" height="14" rx="3" fill="#5a3d0f" stroke="#5a3d0f" stroke-width="1.5"/><text x="580" y="458" font-size="11" fill="#10262b">Audit log table: public.query_audit_log (insert only)</text><text x="20" y="480" font-size="10" fill="#5d7378">Solid arrow = data flow. Dashed arrow = connected sub-node, or a log row written to the audit log table.</text><text x="20" y="493" font-size="10" fill="#5d7378">Every yellow box (Log Agent Error, Log to Audit Table, Log Blocked Attempt) writes one row to the audit log table. Workflows 03 and 04 write to it too.</text></g><path d="M20,194 L13,194 L13,438 L20,438" fill="none" stroke="#5d7378" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#ah)"/><path d="M986,194 L991,194 L991,483 L140,483 L140,462" fill="none" stroke="#5d7378" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#ah)"/><text x="148" y="478" font-size="10" fill="#5d7378">log row written (from Log to Audit Table)</text></svg></div>
   <ol class="layers">
     <li><b>Ask.</b> The website sends the question to the n8n Webhook.</li>
     <li><b>Prepare.</b> The question is checked, and the list of approved views and columns is read from the database.</li>
@@ -197,6 +266,7 @@ nav{display:flex;flex-direction:column;gap:6px}
   </div>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js"></script>
 <script>
 const $=id=>document.getElementById(id), log=$('log'), q=$('q'), go=$('go'), urlIn=$('url');
 const store={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
@@ -328,9 +398,17 @@ document.querySelectorAll('.nav').forEach(b=>b.onclick=()=>show(b.dataset.view))
 // ---------- dashboard ----------
 const EGP=v=>Number(v||0).toLocaleString('en-US',{maximumFractionDigits:0})+' EGP';
 const NUM=v=>Number(v||0).toLocaleString('en-US');
+const K=v=>{v=Number(v||0);return v>=1e6?(v/1e6).toFixed(2)+'M':v>=1e3?Math.round(v/1e3)+'K':String(Math.round(v))};
+const LBL={font:{weight:'bold',size:11},color:'#10262b'};
 const COLORS=['#0f6b73','#d9a441','#5f9ea0','#b3412f','#8a6fb5','#7aa3a8','#c9a35a','#3d8a91'];
 const charts={};
-function draw(id,cfg){ if(charts[id]) charts[id].destroy(); charts[id]=new Chart($(id),cfg); }
+function draw(id,cfg){ if(charts[id]) charts[id].destroy(); const c=$(id); c.parentElement.removeAttribute('data-empty'); charts[id]=new Chart(c,cfg); }
+function noData(id,msg){ if(charts[id]){charts[id].destroy();delete charts[id];} $(id).parentElement.setAttribute('data-empty',msg); }
+const has=a=>Array.isArray(a)&&a.length>0;
+const pretty=s=>{s=String(s||'Unknown').replace(/[_-]+/g,' ').trim();return s.charAt(0).toUpperCase()+s.slice(1)};
+const RN={'7d':'7 days','30d':'30 days','90d':'90 days (3 months)','all':''};
+let range=store.get('nile_range')||'all'; if(!['7d','30d','3m','all'].includes(range)) range='all';
+function markRange(){document.querySelectorAll('#frange .seg button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.r===range)))}
 function dashUrl(){
   const u=urlIn.value.trim();
   if(!/\/webhook(-test)?\//.test(u)) return '';
@@ -342,9 +420,10 @@ async function loadDash(){
   const url=dashUrl();
   if(!url){msg.innerHTML='<div class="msgbox err">Add your n8n webhook URL in the Connection box first. The dashboard uses the same address.</div>';return}
   if(typeof Chart==='undefined'){msg.innerHTML='<div class="msgbox err">The chart library could not be loaded. Check the internet connection and refresh the page.</div>';return}
-  btn.disabled=true; $('dbar').firstElementChild.textContent='Loading...';
+  btn.disabled=true; document.querySelectorAll('#frange .seg button').forEach(b=>b.disabled=true);
+  $('dbar').firstElementChild.textContent='Loading...';
   try{
-    const r=await fetch(url,{headers:{'ngrok-skip-browser-warning':'true'}});
+    const r=await fetch(url+'?range='+encodeURIComponent(range),{headers:{'ngrok-skip-browser-warning':'true'}});
     if(!r.ok) throw new Error('The server returned status '+r.status+'. Check that workflow 05 Dashboard Data is published.');
     const d=await r.json();
     if(d.error||!d.monthly) throw new Error(d.message||'No dashboard data was returned.');
@@ -353,7 +432,16 @@ async function loadDash(){
     $('dbar').firstElementChild.textContent='Could not load the dashboard.';
     msg.innerHTML='<div class="msgbox err">'+esc((e instanceof TypeError)?'Could not reach n8n. Check that Docker and ngrok are running and the URL is correct.':e.message)+'</div>';
   }
-  btn.disabled=false;
+  btn.disabled=false; document.querySelectorAll('#frange .seg button').forEach(b=>b.disabled=false);
+}
+document.querySelectorAll('#frange .seg button').forEach(b=>b.onclick=()=>{if(b.dataset.r===range&&dashLoaded)return;range=b.dataset.r;store.set('nile_range',range);markRange();loadDash()});
+function delta(cur,prev,d,goodUp=true){
+  if(!d.prev) return '<div class="d na">No earlier period to compare</div>';
+  const p=Number(prev), c=Number(cur);
+  if(!p) return '<div class="d na">No previous-period figure</div>';
+  const pc=100*(c-p)/p, up=pc>=0, good=(up===goodUp)||Math.abs(pc)<0.05;
+  if(Math.abs(pc)<0.05) return `<div class="d na">No change vs previous ${RN[d.range]||'period'}</div>`;
+  return `<div class="d ${good?'up':'dn'}">${up?'▲ +':'▼ '}${pc.toFixed(1)}% vs previous ${RN[d.range]||'period'}</div>`;
 }
 function renderDash(d){
   const today=new Date().toLocaleDateString('en-CA',{timeZone:'Africa/Cairo'});
@@ -365,29 +453,132 @@ function renderDash(d){
   const add=h=>bar.insertBefore(Object.assign(document.createElement('span'),{className:'fx',innerHTML:h}),$('dref'));
   add(fresh?`<span class="ok"><b>Fresh:</b> latest order ${fmtD(d.data_through)}</span>`:`<span class="warn"><b>Not current:</b> latest order is ${age} days old</span>`);
   add(`<b>Loaded:</b> ${new Date().toLocaleString('en-GB',{timeZone:'Africa/Cairo',dateStyle:'medium',timeStyle:'short'})} (Cairo)`);
-  const margin=d.revenue?100*d.profit/d.revenue:0;
-  const k=[['Revenue',EGP(d.revenue),'Completed orders'],['Gross profit',EGP(d.profit),margin.toFixed(1)+'% margin'],['Completed orders',NUM(d.orders),'of '+NUM(d.orders_total)+' placed'],['Average order value',EGP(d.orders?d.revenue/d.orders:0),'Completed orders'],['Cancellation rate',Number(d.cancellation_rate).toFixed(1)+'%','Cancelled ÷ placed'],['Returns',NUM(d.returns),EGP(d.refunds)+' refunded']];
-  $('kpis').innerHTML=k.map(x=>`<div class="kpi"><div class="l">${esc(x[0])}</div><div class="v">${esc(x[1])}</div><div class="n">${esc(x[2])}</div></div>`).join('');
+  range=d.range==='90d'?'3m':d.range; markRange();
+  $('pinfo').innerHTML=d.range==='all'?'Showing the whole data period.':`Showing <b>${fmtD(d.period_from)}</b> to <b>${fmtD(d.period_to)}</b>, compared with ${fmtD(d.prev_from)} to ${fmtD(d.prev_to)}.`;
+  const old=!('segments' in d);
+  if(old) $('dmsg').innerHTML='<div class="msgbox err">Workflow 05 has not been updated yet, so the new sections show no data. Paste the new query into the Get Dashboard Data node and publish it, then press Refresh.</div>';
+  const margin=d.revenue?100*d.profit/d.revenue:0, aov=d.orders?d.revenue/d.orders:0, pv=d.prev||{};
+  const pAov=pv.orders?pv.revenue/pv.orders:0;
+  const k=[
+    ['Revenue',EGP(d.revenue),'Completed orders',delta(d.revenue,pv.revenue,d)],
+    ['Gross profit',EGP(d.profit),margin.toFixed(1)+'% margin',delta(d.profit,pv.profit,d)],
+    ['Completed orders',NUM(d.orders),'of '+NUM(d.orders_total)+' placed',delta(d.orders,pv.orders,d)],
+    ['Average order value',EGP(aov),'Completed orders',delta(aov,pAov,d)],
+    ['Return rate',d.return_rate==null?'n/a':Number(d.return_rate).toFixed(1)+'%',d.items_sold!=null?NUM(d.items_returned)+' of '+NUM(d.items_sold)+' items returned':'Update workflow 05',''],
+    ['Refunds',EGP(d.refunds),NUM(d.returns)+' returns recorded',delta(d.refunds,pv.refunds,d,false)],
+    ['Cancellation rate',Number(d.cancellation_rate).toFixed(1)+'%','Cancelled ÷ placed','']
+  ];
+  $('kpis').innerHTML=k.map(x=>`<div class="kpi"><div class="l">${esc(x[0])}</div><div class="v">${esc(x[1]).replace(/ EGP$/,'<small> EGP</small>')}</div><div class="n">${esc(x[2])}</div>${x[3]||''}</div>`).join('');
+
+  // insights, all computed from the data that came back
+  const L=[];
+  if(has(d.categories)){
+    const tr=d.categories.reduce((a,x)=>a+Number(x.revenue),0)||1, t=d.categories[0];
+    let s=`<b>${esc(t.category)}</b> is the biggest category, ${(100*t.revenue/tr).toFixed(0)}% of revenue.`;
+    const withM=d.categories.filter(x=>x.profit!=null&&Number(x.revenue)>0).map(x=>({...x,m:100*x.profit/x.revenue})).sort((a,b)=>b.m-a.m);
+    if(withM.length>1) s+=` Highest margin: <b>${esc(withM[0].category)}</b> (${withM[0].m.toFixed(1)}%); lowest: <b>${esc(withM[withM.length-1].category)}</b> (${withM[withM.length-1].m.toFixed(1)}%).`;
+    L.push(s);
+  }
+  if(has(d.segments)&&d.segments.length>1){
+    const tr=d.segments.reduce((a,x)=>a+Number(x.revenue),0)||1, to=d.segments.reduce((a,x)=>a+Number(x.orders),0)||1;
+    const v=d.segments.find(x=>x.segment==='VIP');
+    if(v) L.push(`<b>VIP</b> customers place ${(100*v.orders/to).toFixed(0)}% of orders but bring ${(100*v.revenue/tr).toFixed(0)}% of revenue (average order ${EGP(v.orders?v.revenue/v.orders:0)}).`);
+  }
+  if(has(d.refunds_by_category)){
+    const r0=d.refunds_by_category[0]; let s=`<b>${esc(r0.category)}</b> has the highest refunds: ${EGP(r0.refunds)} across ${NUM(r0.returns)} returns.`;
+    if(has(d.ai_issues)) s+=` The most common AI-detected issue is <b>${esc(pretty(d.ai_issues[0].issue))}</b> (${NUM(d.ai_issues[0].count)} mentions).`;
+    L.push(s);
+  }
+  if(d.prev&&pv.revenue) L.push(`Revenue is ${d.revenue>=pv.revenue?'up':'down'} ${Math.abs(100*(d.revenue-pv.revenue)/pv.revenue).toFixed(1)}% and completed orders are ${d.orders>=pv.orders?'up':'down'} ${pv.orders?Math.abs(100*(d.orders-pv.orders)/pv.orders).toFixed(1):'0.0'}% compared with the previous ${RN[d.range]}.`);
+  $('ins').hidden=!L.length; $('insl').innerHTML=L.map(x=>`<li>${x}</li>`).join('');
+
   const m=d.monthly, labels=m.map(x=>x.month);
   const first=d.data_from.slice(8)!=='01', last=d.data_through!==new Date(Date.UTC(+d.data_through.slice(0,4),+d.data_through.slice(5,7),0)).toISOString().slice(0,10);
-  $('mcap').textContent='Completed orders'+((first||last)?'. The first and last months are partial because data runs from '+fmtD(d.data_from)+' to '+fmtD(d.data_through)+'.':'.');
+  const partial=(first||last)?'. The first and last months are partial because data runs from '+fmtD(d.data_from)+' to '+fmtD(d.data_through)+'.':'.';
+  $('mcap').textContent='Completed orders, full data period (not affected by the period buttons)'+partial;
+  if(window.ChartDataLabels){Chart.register(ChartDataLabels);Chart.defaults.set('plugins.datalabels',{display:false});}
   Chart.defaults.font.family='IBM Plex Sans, system-ui, sans-serif'; Chart.defaults.color='#5d7378';
   const money=c=>({callbacks:{label:t=>t.dataset.label+': '+EGP(t.parsed.y??t.parsed.x??t.parsed)}});
-  draw('c-month',{type:'bar',data:{labels,datasets:[{label:'Revenue',data:m.map(x=>x.revenue),backgroundColor:'#0f6b73',order:2},{type:'line',label:'Gross profit',data:m.map(x=>x.profit),borderColor:'#d9a441',backgroundColor:'#d9a441',tension:.25,order:1}]},options:{maintainAspectRatio:false,plugins:{legend:{position:'bottom'},tooltip:money()},scales:{y:{beginAtZero:true,ticks:{callback:v=>Number(v).toLocaleString('en-US')},title:{display:true,text:'EGP'}}}}});
-  draw('c-cat',{type:'doughnut',data:{labels:d.categories.map(x=>x.category),datasets:[{data:d.categories.map(x=>x.revenue),backgroundColor:COLORS,borderWidth:1}]},options:{maintainAspectRatio:false,plugins:{legend:{position:'right'},tooltip:{callbacks:{label:t=>t.label+': '+EGP(t.parsed)}}}}});
-  draw('c-prod',{type:'bar',data:{labels:d.products.map(x=>x.product_name),datasets:[{label:'Revenue',data:d.products.map(x=>x.revenue),backgroundColor:'#0f6b73'}]},options:{indexAxis:'y',maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:t=>EGP(t.parsed.x)}}},scales:{x:{beginAtZero:true,ticks:{callback:v=>Number(v).toLocaleString('en-US')}}}}});
-  draw('c-stat',{type:'doughnut',data:{labels:d.status.map(x=>x.status),datasets:[{data:d.status.map(x=>x.count),backgroundColor:COLORS,borderWidth:1}]},options:{maintainAspectRatio:false,plugins:{legend:{position:'right'},tooltip:{callbacks:{label:t=>t.label+': '+NUM(t.parsed)}}}}});
-  draw('c-ord',{type:'bar',data:{labels,datasets:[{label:'Completed orders',data:m.map(x=>x.orders),backgroundColor:'#5f9ea0'}]},options:{maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{beginAtZero:true}}}});
-  if(Array.isArray(d.regions)&&d.regions.length){
+  draw('c-month',{type:'bar',data:{labels,datasets:[{label:'Revenue',data:m.map(x=>x.revenue),backgroundColor:'#0f6b73',order:2,datalabels:{display:true,anchor:'end',align:'start',color:'#fff',font:{weight:'bold',size:10},formatter:K}},{type:'line',label:'Gross profit',data:m.map(x=>x.profit),borderColor:'#d9a441',backgroundColor:'#d9a441',tension:.25,order:1,datalabels:{display:true,align:'top',color:'#8a5d00',backgroundColor:'#fff',borderRadius:3,padding:2,font:{weight:'bold',size:10},formatter:K}}]},options:{maintainAspectRatio:false,plugins:{legend:{position:'bottom'},tooltip:money()},scales:{y:{beginAtZero:true,ticks:{callback:v=>Number(v).toLocaleString('en-US')},title:{display:true,text:'EGP'}}}}});
+  if(has(d.categories)){
+    draw('c-cat',{type:'doughnut',data:{labels:d.categories.map(x=>x.category),datasets:[{data:d.categories.map(x=>x.revenue),backgroundColor:COLORS,borderWidth:1}]},options:{maintainAspectRatio:false,plugins:{legend:{position:'right'},tooltip:{callbacks:{label:t=>t.label+': '+EGP(t.parsed)}},datalabels:{display:c=>{const a=c.dataset.data.reduce((p,q)=>p+Number(q),0);return Number(c.dataset.data[c.dataIndex])/a>=.04},color:'#fff',font:{weight:'bold',size:12},formatter:(v,c)=>{const a=c.dataset.data.reduce((p,q)=>p+Number(q),0);return (100*v/a).toFixed(0)+'%'}}}}});
+  }else noData('c-cat','No completed orders in this period.');
+  if(has(d.categories)&&d.categories[0].profit!=null){
+    const cs=[...d.categories].sort((a,b)=>b.revenue-a.revenue), mg=x=>x.revenue?100*x.profit/x.revenue:0;
+    $('pcap').textContent='Revenue and gross profit by category. The label on each profit bar is the profit margin (profit ÷ revenue).';
+    draw('c-prof',{type:'bar',data:{labels:cs.map(x=>x.category),datasets:[
+      {label:'Revenue',data:cs.map(x=>x.revenue),backgroundColor:'#9fb8bc',datalabels:{display:true,anchor:'end',align:'end',color:'#5d7378',font:{weight:'bold',size:10},formatter:K}},
+      {label:'Gross profit',data:cs.map(x=>x.profit),backgroundColor:'#0f6b73',datalabels:{display:true,anchor:'end',align:'end',color:'#0a4d54',font:{weight:'bold',size:10},formatter:(v,c)=>[K(v),mg(cs[c.dataIndex]).toFixed(0)+'%']}}]},
+      options:{maintainAspectRatio:false,layout:{padding:{top:30}},plugins:{legend:{position:'bottom'},tooltip:{callbacks:{label:t=>t.dataset.label+': '+EGP(t.parsed.y),afterBody:it=>'Profit margin: '+mg(cs[it[0].dataIndex]).toFixed(1)+'%'}}},scales:{y:{beginAtZero:true,grace:'10%',ticks:{callback:v=>K(v)}}}}});
+  }else noData('c-prof',old?'Update workflow 05 to see profitability by category.':'No completed orders in this period.');
+  if(has(d.products)){
+    draw('c-prod',{type:'bar',data:{labels:d.products.map(x=>x.product_name),datasets:[{label:'Revenue',data:d.products.map(x=>x.revenue),backgroundColor:'#0f6b73'}]},options:{indexAxis:'y',maintainAspectRatio:false,layout:{padding:{right:16}},plugins:{legend:{display:false},tooltip:{callbacks:{label:t=>EGP(t.parsed.x)}},datalabels:{display:true,anchor:'end',align:'end',...LBL,formatter:K}},scales:{x:{beginAtZero:true,grace:'18%',ticks:{callback:v=>K(v)}}}}});
+  }else noData('c-prod','No completed orders in this period.');
+  if(has(d.regions)){
     const rt=d.regions.reduce((a,x)=>a+Number(x.revenue),0)||1;
     $('rcap').textContent='Completed-order revenue by region, in EGP.';
-    draw('c-reg',{type:'bar',data:{labels:d.regions.map(x=>x.region),datasets:[{label:'Revenue',data:d.regions.map(x=>x.revenue),backgroundColor:'#0f6b73'}]},options:{indexAxis:'y',maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:t=>{const x=d.regions[t.dataIndex];return EGP(x.revenue)+' ('+(100*x.revenue/rt).toFixed(1)+'% of revenue), '+NUM(x.orders)+' completed orders'}}}},scales:{x:{beginAtZero:true,ticks:{callback:v=>NUM(v)}}}}});
+    draw('c-reg',{type:'bar',data:{labels:d.regions.map(x=>x.region),datasets:[{label:'Revenue',data:d.regions.map(x=>x.revenue),backgroundColor:'#0f6b73'}]},options:{indexAxis:'y',maintainAspectRatio:false,plugins:{legend:{display:false},datalabels:{display:true,anchor:'end',align:'end',...LBL,formatter:K},tooltip:{callbacks:{label:t=>{const x=d.regions[t.dataIndex];return EGP(x.revenue)+' ('+(100*x.revenue/rt).toFixed(1)+'% of revenue), '+NUM(x.orders)+' completed orders'}}}},scales:{x:{beginAtZero:true,grace:'18%',ticks:{callback:v=>K(v)}}}}});
+  }else noData('c-reg','No region data for this period.');
+  if(has(d.status)){
+    draw('c-stat',{type:'doughnut',data:{labels:d.status.map(x=>x.status),datasets:[{data:d.status.map(x=>x.count),backgroundColor:COLORS,borderWidth:1}]},options:{maintainAspectRatio:false,plugins:{legend:{position:'right'},tooltip:{callbacks:{label:t=>t.label+': '+NUM(t.parsed)}},datalabels:{display:c=>{const a=c.dataset.data.reduce((p,q)=>p+Number(q),0);return Number(c.dataset.data[c.dataIndex])/a>=.03},color:'#fff',font:{weight:'bold',size:11},formatter:v=>NUM(v)}}}});
+  }else noData('c-stat','No orders in this period.');
+
+  // customer segments: table + average order value chart
+  if(has(d.segments)){
+    const tr=d.segments.reduce((a,x)=>a+Number(x.revenue),0)||1, mx=Math.max(...d.segments.map(x=>x.revenue))||1;
+    const av=x=>x.orders?x.revenue/x.orders:0;
+    $('segt').innerHTML='<table class="dt"><thead><tr><th>Segment</th><th>Revenue (EGP)</th><th>Share</th><th>Orders</th><th>Avg order (EGP)</th><th>Customers</th></tr></thead><tbody>'+d.segments.map(x=>`<tr><td><b>${esc(x.segment)}</b></td><td>${NUM(Math.round(x.revenue))}</td><td>${(100*x.revenue/tr).toFixed(1)}%</td><td>${NUM(x.orders)}</td><td>${NUM(Math.round(av(x)))}</td><td>${NUM(x.customers)}</td></tr>`).join('')+'</tbody></table>';
+    draw('c-seg',{type:'bar',data:{labels:d.segments.map(x=>x.segment),datasets:[{label:'Average order value',data:d.segments.map(av),backgroundColor:['#0f6b73','#d9a441','#5f9ea0']}]},options:{indexAxis:'y',maintainAspectRatio:false,layout:{padding:{right:50}},plugins:{legend:{display:false},tooltip:{callbacks:{label:t=>'Average order value: '+EGP(t.parsed.x)}},datalabels:{display:true,anchor:'end',align:'end',...LBL,formatter:v=>EGP(v)}},scales:{x:{beginAtZero:true,grace:'25%',ticks:{callback:v=>K(v)}}}}});
   }else{
-    $('rcap').textContent='No region data yet. Update workflow 05 (Get Dashboard Data) to include regions, then press Refresh.';
-    if(charts['c-reg']){charts['c-reg'].destroy();delete charts['c-reg'];}
+    $('segt').innerHTML='';
+    noData('c-seg',old?'Update workflow 05 to see customer segments.':'No completed orders in this period.');
   }
+  const ord=m.map(x=>Number(x.orders)), prevO=ord.map((v,i)=>i?ord[i-1]:null);
+  $('ocap').textContent='Completed orders, full data period. Each month (teal) sits next to the month before it (grey). ▲ green = more orders than the previous month, ▼ red = fewer.'+((first||last)?' The first and last months are partial, so their change is not a fair comparison.':'');
+  draw('c-ord',{type:'bar',data:{labels,datasets:[
+    {label:'Previous month',data:prevO,backgroundColor:'#9fb8bc',datalabels:{display:c=>c.dataset.data[c.dataIndex]!=null,anchor:'end',align:'end',color:'#5d7378',font:{weight:'bold',size:10},formatter:v=>NUM(v)}},
+    {label:'This month',data:ord,backgroundColor:'#0f6b73',datalabels:{display:true,anchor:'end',align:'end',font:{weight:'bold',size:10},color:c=>{const i=c.dataIndex;if(!i||!prevO[i])return '#10262b';return ord[i]>=prevO[i]?'#1b7f3b':'#b3261e'},formatter:(v,c)=>{const i=c.dataIndex;if(!i||!prevO[i])return NUM(v);const p=100*(v-prevO[i])/prevO[i];return [NUM(v),(p>=0?'▲ +':'▼ ')+p.toFixed(1)+'%']}}}
+  ]},options:{maintainAspectRatio:false,layout:{padding:{top:34}},plugins:{legend:{position:'bottom'},tooltip:{callbacks:{afterBody:items=>{const i=items[0].dataIndex;if(!i)return 'No earlier month to compare.';const p=100*(ord[i]-prevO[i])/prevO[i];return 'Change vs previous month: '+(p>=0?'+':'')+p.toFixed(1)+'%'}}}},scales:{y:{beginAtZero:true,grace:'12%'}}}});
+
+  // returns and quality
+  if(has(d.returns_monthly)){
+    const rm=d.returns_monthly;
+    $('rmcap').textContent='Number of returns (bars) and money refunded (line), by the month the return was recorded. Full data period'+((first||last)?'. The first and last months are partial.':'.');
+    draw('c-rmon',{type:'bar',data:{labels:rm.map(x=>x.month),datasets:[
+      {label:'Returns',data:rm.map(x=>x.returns),backgroundColor:'#b3412f',yAxisID:'y',order:2,datalabels:{display:true,anchor:'end',align:'start',color:'#fff',font:{weight:'bold',size:10},formatter:v=>NUM(v)}},
+      {type:'line',label:'Refunded (EGP)',data:rm.map(x=>x.refunds),borderColor:'#d9a441',backgroundColor:'#d9a441',tension:.25,yAxisID:'y1',order:1,datalabels:{display:true,align:'top',color:'#8a5d00',backgroundColor:'#fff',borderRadius:3,padding:2,font:{weight:'bold',size:10},formatter:K}}]},
+      options:{maintainAspectRatio:false,plugins:{legend:{position:'bottom'},tooltip:{callbacks:{label:t=>t.dataset.label+': '+(t.datasetIndex?EGP(t.parsed.y):NUM(t.parsed.y))}}},scales:{y:{beginAtZero:true,title:{display:true,text:'Returns'}},y1:{position:'right',beginAtZero:true,grid:{drawOnChartArea:false},title:{display:true,text:'EGP'},ticks:{callback:v=>K(v)}}}}});
+  }else noData('c-rmon',old?'Update workflow 05 to see returns by month.':'No returns recorded.');
+  if(has(d.refunds_by_category)){
+    const rc=d.refunds_by_category;
+    draw('c-rcat',{type:'bar',data:{labels:rc.map(x=>x.category),datasets:[{label:'Refunded',data:rc.map(x=>x.refunds),backgroundColor:'#b3412f'}]},options:{indexAxis:'y',maintainAspectRatio:false,layout:{padding:{right:16}},plugins:{legend:{display:false},tooltip:{callbacks:{label:t=>EGP(t.parsed.x)+' refunded, '+NUM(rc[t.dataIndex].returns)+' returns'}},datalabels:{display:true,anchor:'end',align:'end',...LBL,formatter:v=>K(v)}},scales:{x:{beginAtZero:true,grace:'18%',ticks:{callback:v=>K(v)}}}}});
+  }else noData('c-rcat',old?'Update workflow 05 to see refunds by category.':'No returns recorded in this period.');
+  if(has(d.return_rate_by_product)){
+    const rr=d.return_rate_by_product;
+    $('rpcap').textContent='Highest return rates: returned items ÷ items sold, for orders placed in the period. Products with at least 5 items sold and at least 1 return.';
+    draw('c-rprod',{type:'bar',data:{labels:rr.map(x=>x.product_name),datasets:[{label:'Return rate',data:rr.map(x=>x.rate),backgroundColor:'#b3412f'}]},options:{indexAxis:'y',maintainAspectRatio:false,layout:{padding:{right:16}},plugins:{legend:{display:false},tooltip:{callbacks:{label:t=>{const x=rr[t.dataIndex];return x.rate+'% ('+NUM(x.returned)+' of '+NUM(x.items)+' items returned)'}}},datalabels:{display:true,anchor:'end',align:'end',...LBL,formatter:v=>v+'%'}},scales:{x:{beginAtZero:true,grace:'18%',ticks:{callback:v=>v+'%'}}}}});
+  }else noData('c-rprod',old?'Update workflow 05 to see return rates.':'No product has enough sales and returns in this period.');
+  const cov=d.ai_coverage;
+  if(has(d.ai_issues)){
+    const ai=d.ai_issues, pc=v=>{v=Number(v);return v<=1?v*100:v};
+    $('aicap').textContent='Issues the AI found in return descriptions (only validated, privacy-checked results).'+(cov?` Available for ${NUM(cov.with_insights)} of ${NUM(cov.total_returns)} returns in the period (${cov.total_returns?(100*cov.with_insights/cov.total_returns).toFixed(0):0}%).`:'');
+    draw('c-ai',{type:'bar',data:{labels:ai.map(x=>pretty(x.issue)),datasets:[{label:'Mentions',data:ai.map(x=>x.count),backgroundColor:'#0f6b73'}]},options:{indexAxis:'y',maintainAspectRatio:false,layout:{padding:{right:70}},plugins:{legend:{display:false},tooltip:{callbacks:{label:t=>{const x=ai[t.dataIndex];return NUM(x.count)+' mentions'+(x.confidence!=null?', average AI confidence '+pc(x.confidence).toFixed(0)+'%':'')}}},datalabels:{display:true,anchor:'end',align:'end',...LBL,formatter:(v,c)=>{const x=ai[c.dataIndex];return NUM(v)+(x.confidence!=null?' · '+pc(x.confidence).toFixed(0)+'%':'')}}},scales:{x:{beginAtZero:true,grace:'25%'}}}});
+  }else{
+    $('aicap').textContent='Issues the AI found in return descriptions (only validated, privacy-checked results).';
+    noData('c-ai',old?'Update workflow 05 to see AI-detected issues.':'No validated AI insights for returns in this period.');
+  }
+  if(has(d.ai_issues_by_category)){
+    const rows=d.ai_issues_by_category, cats=[...new Set(rows.map(x=>x.category))], iss=(d.ai_issues||[]).map(x=>x.issue);
+    rows.forEach(x=>{if(!iss.includes(x.issue))iss.push(x.issue)});
+    draw('c-aicat',{type:'bar',data:{labels:cats,datasets:iss.map((i,n)=>({label:pretty(i),backgroundColor:COLORS[n%COLORS.length],data:cats.map(c=>{const r=rows.find(x=>x.category===c&&x.issue===i);return r?r.count:0}),datalabels:{display:c=>c.dataset.data[c.dataIndex]>0,color:'#fff',font:{weight:'bold',size:10},formatter:v=>NUM(v)}}))},options:{maintainAspectRatio:false,plugins:{legend:{position:'bottom'},tooltip:{mode:'index'}},scales:{x:{stacked:true},y:{stacked:true,beginAtZero:true}}}});
+  }else noData('c-aicat',old?'Update workflow 05 to see issues by category.':'No validated AI insights for returns in this period.');
 }
 $('dref').onclick=loadDash;
+markRange();
+function setColl(on){document.body.classList.toggle('collapsed',on);const b=$('coll');b.innerHTML=on?'&#8250;':'&#8249;';b.setAttribute('aria-expanded',String(!on));b.setAttribute('aria-label',on?'Expand the sidebar':'Collapse the sidebar');store.set('nile_coll',on?'1':'0');setTimeout(()=>window.dispatchEvent(new Event('resize')),250)}
+$('coll').onclick=()=>setColl(!document.body.classList.contains('collapsed'));
+if(store.get('nile_coll')==='1') setColl(true);
+
 const start=(location.hash||'').slice(1); show(views[start]?start:'chat');
 </script>
 </body>
