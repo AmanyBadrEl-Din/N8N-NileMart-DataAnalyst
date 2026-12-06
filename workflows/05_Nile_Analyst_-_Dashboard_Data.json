@@ -1,0 +1,92 @@
+{
+  "name": "5_Nile Analyst - Dashboard Data",
+  "nodes": [
+    {
+      "parameters": {
+        "path": "nile-dashboard",
+        "responseMode": "responseNode",
+        "options": {
+          "allowedOrigins": "*"
+        }
+      },
+      "id": "fe2b4d78-ba95-4c06-acf3-1d84bfffa463",
+      "name": "Dashboard Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        720,
+        64
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH p AS (\n  SELECT (SELECT MAX(order_date) FROM analytics.v_orders) AS end_d,\n         CASE '{{ ['7d','30d','3m'].includes($('Dashboard Webhook').first().json.query?.range) ? $('Dashboard Webhook').first().json.query.range : 'all' }}' WHEN '7d' THEN 7 WHEN '30d' THEN 30 WHEN '3m' THEN 90 ELSE 0 END AS n\n),\nb AS (\n  SELECT end_d, n,\n         CASE WHEN n = 0 THEN DATE '1900-01-01' ELSE end_d - (n - 1) END AS s,\n         CASE WHEN n = 0 THEN NULL ELSE end_d - (2 * n - 1) END AS ps,\n         CASE WHEN n = 0 THEN NULL ELSE end_d - n END AS pe\n  FROM p\n),\ntb AS (\n  SELECT CASE WHEN n IN (7, 30) THEN 'day' WHEN n = 90 THEN 'week' ELSE 'month' END AS g,\n         GREATEST(s, (SELECT MIN(order_date) FROM analytics.v_orders)) AS fs, end_d\n  FROM b\n),\nbuckets AS (\n  SELECT gs::date AS bs, (gs + ('1 ' || tb.g)::interval - interval '1 day')::date AS be, tb.g\n  FROM tb, generate_series(date_trunc(tb.g, tb.fs::timestamp), date_trunc(tb.g, tb.end_d::timestamp), ('1 ' || tb.g)::interval) AS gs\n),\ncia AS (\n  SELECT * FROM analytics.v_order_items WHERE order_status = 'completed'\n),\nci AS (\n  SELECT cia.* FROM cia, b WHERE cia.order_date BETWEEN b.s AND b.end_d\n),\ncp AS (\n  SELECT cia.* FROM cia, b WHERE b.n > 0 AND cia.order_date BETWEEN b.ps AND b.pe\n),\ntot AS (\n  SELECT COALESCE(SUM(line_total),0) AS revenue, COALESCE(SUM(line_profit),0) AS profit,\n         COUNT(DISTINCT order_id) AS orders FROM ci\n),\nptot AS (\n  SELECT COALESCE(SUM(line_total),0) AS revenue, COALESCE(SUM(line_profit),0) AS profit,\n         COUNT(DISTINCT order_id) AS orders FROM cp\n),\nop AS (\n  SELECT v.* FROM analytics.v_orders v, b WHERE v.order_date BETWEEN b.s AND b.end_d\n),\nopp AS (\n  SELECT v.* FROM analytics.v_orders v, b WHERE b.n > 0 AND v.order_date BETWEEN b.ps AND b.pe\n),\nord AS (\n  SELECT (SELECT COUNT(*) FROM op) AS total,\n         (SELECT 100.0 * COUNT(*) FILTER (WHERE status = 'cancelled') / NULLIF(COUNT(*),0) FROM op) AS canc,\n         (SELECT MIN(order_date)::text FROM analytics.v_orders) AS d_from,\n         (SELECT MAX(order_date)::text FROM analytics.v_orders) AS d_to\n),\nr AS (\n  SELECT v.* FROM analytics.v_returns v, b WHERE v.return_date BETWEEN b.s AND b.end_d\n),\nrp AS (\n  SELECT v.* FROM analytics.v_returns v, b WHERE b.n > 0 AND v.return_date BETWEEN b.ps AND b.pe\n),\nret AS (\n  SELECT COUNT(*) AS n, COALESCE(SUM(refund_amount),0) AS amt,\n         COUNT(*) FILTER (WHERE insight_count > 0) AS with_ai FROM r\n),\nretp AS (\n  SELECT COUNT(*) AS n, COALESCE(SUM(refund_amount),0) AS amt FROM rp\n),\nrrate AS (\n  SELECT COUNT(DISTINCT ci.order_item_id) AS items,\n         COUNT(DISTINCT ci.order_item_id) FILTER (WHERE rt.order_item_id IS NOT NULL) AS returned\n  FROM ci LEFT JOIN analytics.v_returns rt ON rt.order_item_id = ci.order_item_id\n),\nmon AS (\n  SELECT to_char(date_trunc('month', order_date), 'YYYY-MM') AS m,\n         SUM(line_total) AS rev, SUM(line_profit) AS prof, COUNT(DISTINCT order_id) AS ord\n  FROM cia GROUP BY 1\n),\nrmon AS (\n  SELECT to_char(date_trunc('month', return_date), 'YYYY-MM') AS m,\n         COUNT(*) AS n, SUM(refund_amount) AS amt\n  FROM analytics.v_returns GROUP BY 1\n),\ntr AS (\n  SELECT k.bs, k.be, k.g, COALESCE(SUM(ci.line_total),0) AS rev, COALESCE(SUM(ci.line_profit),0) AS prof,\n         COUNT(DISTINCT ci.order_id) AS ord\n  FROM buckets k LEFT JOIN ci ON date_trunc(k.g, ci.order_date::timestamp)::date = k.bs\n  GROUP BY 1, 2, 3\n),\notr AS (\n  SELECT k.bs, COUNT(op.order_id) AS opn\n  FROM buckets k LEFT JOIN op ON date_trunc(k.g, op.order_date::timestamp)::date = k.bs AND op.status IN ('pending', 'shipped')\n  GROUP BY 1\n),\nrtr AS (\n  SELECT k.bs, k.be, k.g, COUNT(r.return_id) AS n, COALESCE(SUM(r.refund_amount),0) AS amt\n  FROM buckets k LEFT JOIN r ON date_trunc(k.g, r.return_date::timestamp)::date = k.bs\n  GROUP BY 1, 2, 3\n),\ncat AS (\n  SELECT category, SUM(line_total) AS rev, SUM(line_profit) AS prof FROM ci GROUP BY 1\n),\nreg AS (\n  SELECT COALESCE(region_name, 'Unknown') AS region, SUM(line_total) AS rev,\n         COUNT(DISTINCT order_id) AS ord FROM ci GROUP BY 1\n),\nprod AS (\n  SELECT product_name, SUM(line_total) AS rev FROM ci GROUP BY 1 ORDER BY 2 DESC LIMIT 8\n),\nseg AS (\n  SELECT COALESCE(customer_segment, 'Unknown') AS segment, SUM(line_total) AS rev,\n         SUM(line_profit) AS prof, COUNT(DISTINCT order_id) AS ord,\n         COUNT(DISTINCT customer_id) AS cust\n  FROM ci GROUP BY 1\n),\nst AS (\n  SELECT status, COUNT(*) AS c FROM op GROUP BY 1\n),\nrcat AS (\n  SELECT category, COUNT(*) AS n, SUM(refund_amount) AS amt FROM r GROUP BY 1\n),\nrprod AS (\n  SELECT product_name, items, returned FROM (\n    SELECT ci.product_name, COUNT(DISTINCT ci.order_item_id) AS items,\n           COUNT(DISTINCT ci.order_item_id) FILTER (WHERE rt.order_item_id IS NOT NULL) AS returned\n    FROM ci LEFT JOIN analytics.v_returns rt ON rt.order_item_id = ci.order_item_id\n    GROUP BY 1\n  ) x\n  WHERE items >= 20 AND returned > 0\n  ORDER BY returned::numeric / items DESC, returned DESC\n  LIMIT 8\n),\nai AS (\n  SELECT ic AS issue, COUNT(*) AS n, AVG(r.average_confidence) AS conf\n  FROM r, unnest(r.insight_categories) AS ic GROUP BY 1\n),\naic AS (\n  SELECT r.category, ic AS issue, COUNT(*) AS n\n  FROM r, unnest(r.insight_categories) AS ic GROUP BY 1, 2\n)\nSELECT json_build_object(\n  'generated_at', now(),\n  'range', CASE WHEN (SELECT n FROM b) = 0 THEN 'all' ELSE (SELECT n FROM b)::text || 'd' END,\n  'data_from', ord.d_from,\n  'data_through', ord.d_to,\n  'period_from', CASE WHEN (SELECT n FROM b) = 0 THEN ord.d_from ELSE (SELECT s FROM b)::text END,\n  'period_to', ord.d_to,\n  'prev_from', (SELECT ps FROM b)::text,\n  'prev_to', (SELECT pe FROM b)::text,\n  'revenue', ROUND(tot.revenue, 2),\n  'profit', ROUND(tot.profit, 2),\n  'orders', tot.orders,\n  'orders_total', ord.total,\n  'cancellation_rate', ROUND(COALESCE(ord.canc, 0), 2),\n  'returns', ret.n,\n  'refunds', ROUND(ret.amt, 2),\n  'return_rate', ROUND(100.0 * rrate.returned / NULLIF(rrate.items, 0), 2),\n  'items_sold', rrate.items,\n  'items_returned', rrate.returned,\n  'prev', CASE WHEN (SELECT n FROM b) = 0 THEN NULL ELSE json_build_object(\n      'revenue', ROUND(ptot.revenue, 2), 'profit', ROUND(ptot.profit, 2), 'orders', ptot.orders,\n      'returns', retp.n, 'refunds', ROUND(retp.amt, 2)) END,\n  'monthly', (SELECT json_agg(json_build_object('month', m, 'revenue', ROUND(rev,2), 'profit', ROUND(prof,2), 'orders', ord) ORDER BY m) FROM mon),\n  'returns_monthly', (SELECT json_agg(json_build_object('month', m, 'returns', n, 'refunds', ROUND(amt,2)) ORDER BY m) FROM rmon),\n  'grain', (SELECT g FROM tb),\n  'trend', (SELECT json_agg(json_build_object('bucket', to_char(tr.bs, CASE WHEN tr.g = 'month' THEN 'YYYY-MM' ELSE 'YYYY-MM-DD' END), 'start', tr.bs::text, 'end', tr.be::text, 'revenue', ROUND(tr.rev,2), 'profit', ROUND(tr.prof,2), 'orders', tr.ord, 'open', otr.opn, 'partial', (tr.bs < tb.fs OR tr.be > tb.end_d)) ORDER BY tr.bs) FROM tr JOIN otr ON otr.bs = tr.bs CROSS JOIN tb),\n  'returns_trend', (SELECT json_agg(json_build_object('bucket', to_char(rtr.bs, CASE WHEN rtr.g = 'month' THEN 'YYYY-MM' ELSE 'YYYY-MM-DD' END), 'start', rtr.bs::text, 'end', rtr.be::text, 'returns', rtr.n, 'refunds', ROUND(rtr.amt,2), 'partial', (rtr.bs < tb.fs OR rtr.be > tb.end_d)) ORDER BY rtr.bs) FROM rtr, tb),\n  'categories', (SELECT json_agg(json_build_object('category', category, 'revenue', ROUND(rev,2), 'profit', ROUND(prof,2)) ORDER BY rev DESC) FROM cat),\n  'regions', (SELECT json_agg(json_build_object('region', region, 'revenue', ROUND(rev,2), 'orders', ord) ORDER BY rev DESC) FROM reg),\n  'products', (SELECT json_agg(json_build_object('product_name', product_name, 'revenue', ROUND(rev,2)) ORDER BY rev DESC) FROM prod),\n  'segments', (SELECT json_agg(json_build_object('segment', segment, 'revenue', ROUND(rev,2), 'profit', ROUND(prof,2), 'orders', ord, 'customers', cust) ORDER BY rev DESC) FROM seg),\n  'status', (SELECT json_agg(json_build_object('status', status, 'count', c) ORDER BY c DESC) FROM st),\n  'refunds_by_category', (SELECT json_agg(json_build_object('category', category, 'returns', n, 'refunds', ROUND(amt,2)) ORDER BY amt DESC) FROM rcat),\n  'return_rate_by_product', (SELECT json_agg(json_build_object('product_name', product_name, 'items', items, 'returned', returned, 'rate', ROUND(100.0 * returned / items, 1)) ORDER BY returned::numeric / items DESC, returned DESC) FROM rprod),\n  'ai_issues', (SELECT json_agg(json_build_object('issue', issue, 'count', n, 'confidence', ROUND(conf, 2)) ORDER BY n DESC) FROM ai),\n  'ai_issues_by_category', (SELECT json_agg(json_build_object('category', category, 'issue', issue, 'count', n)) FROM aic),\n  'ai_coverage', json_build_object('with_insights', ret.with_ai, 'total_returns', ret.n)\n) AS data\nFROM tot CROSS JOIN ptot CROSS JOIN ord CROSS JOIN ret CROSS JOIN retp CROSS JOIN rrate;",
+        "options": {}
+      },
+      "id": "aefcf5c1-ce96-49df-a0d7-278ed4229751",
+      "name": "Get Dashboard Data",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        960,
+        64
+      ],
+      "credentials": {
+        "postgres": {
+          "name": "Postgres_N8N Analyst"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json.data || { error: true, message: 'Dashboard data is unavailable right now.' } }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "0de34c03-ff02-4232-af76-c15c332e033f",
+      "name": "Respond Dashboard",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1200,
+        64
+      ]
+    }
+  ],
+  "connections": {
+    "Dashboard Webhook": {
+      "main": [
+        [
+          {
+            "node": "Get Dashboard Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Dashboard Data": {
+      "main": [
+        [
+          {
+            "node": "Respond Dashboard",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true,
+    "timeSavedMode": "fixed",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "tags": []
+}

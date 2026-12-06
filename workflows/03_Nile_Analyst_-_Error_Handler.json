@@ -1,0 +1,134 @@
+{
+  "name": "03_Nile Analyst - Error Handler",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "331c8ead-98ec-4cd8-a0e2-f0a13f2167bf",
+      "name": "Error Trigger",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        -272,
+        -96
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const e = $json;\nconst msg = e.execution?.error?.message || 'Unknown error';\nreturn [{ json: {\n  workflow: e.workflow?.name || 'unknown', node: e.execution?.lastNodeExecuted || 'unknown',\n  message: String(msg).slice(0, 500), executionId: e.execution?.id || '', url: e.execution?.url || ''\n} }];"
+      },
+      "id": "8de698bc-0d78-4d59-9a06-41fc9d91c4d9",
+      "name": "Format Error",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -32,
+        -96
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO public.query_audit_log (workflow_name, sql_text, approved, decision_reason, execution_success, returned_rows, session_id, execution_error) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)",
+        "options": {
+          "queryReplacement": "={{ [ 'Error Handler: ' + $json.workflow + ' / ' + $json.node, '', null, 'Workflow error', false, 0, 'system', $json.message + ' (execution ' + $json.executionId + ')' ] }}"
+        }
+      },
+      "id": "43011873-3c70-4f55-a5c8-756d64f6bcdb",
+      "name": "Log Workflow Error",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        160,
+        16
+      ],
+      "credentials": {
+        "postgres": {
+          "name": "Postgres_N8N Audit Writer"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const e = $json;\nconst msg = String(e.message || 'Unknown error');\n\n// Do not alert for normal user mistakes (empty or too-long question) or for this handler itself\nif (/^Validation:/i.test(msg) || /Error Handler/i.test(e.workflow || '')) return [];\n\nconst esc = s => String(s ?? '').replace(/[&<>\"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;'}[c]));\nconst when = new Date().toLocaleString('en-GB', { timeZone: 'Africa/Cairo', dateStyle: 'medium', timeStyle: 'short' }) + ' Cairo time';\n\n// A plain-words hint about the likely cause\nlet hint = 'Open the execution (link below) and read the red node to see what failed.';\nif (/permission denied/i.test(msg)) hint = 'A database user lacks permission. Check which Postgres credential the failing node uses (reading nodes use Postgres_N8N Analyst, log nodes use Postgres_N8N Audit Writer).';\nelse if (/429|rate limit|quota/i.test(msg)) hint = 'The AI provider (Groq) limit was reached. Wait a few minutes, or check usage in the Groq console.';\nelse if (/ECONNREFUSED|ENOTFOUND|ETIMEDOUT|timeout|connect/i.test(msg)) hint = 'A connection failed. Check that the computer is online, Docker and ngrok are running, and Supabase is not paused.';\nelse if (/credential|unauthori[sz]ed|401|403|token|expired/i.test(msg)) hint = 'A sign-in expired or is wrong. Open the node and reconnect its credential (for example Gmail or Groq).';\n\nconst link = e.url ? `<p><a href=\"${esc(e.url)}\">Open the failed execution in n8n</a><br><span style=\"font-size:12px;color:#5d7378\">This link works only on the computer where n8n runs.</span></p>` : '';\n\nconst html = `<div style=\"font-family:Segoe UI,Arial,sans-serif;max-width:620px;margin:auto;color:#10262b\">\n<div style=\"background:#b3261e;color:#ffffff;padding:16px 20px;border-radius:8px 8px 0 0;font-size:18px;font-weight:bold\">Nile Mart Analyst: action needed</div>\n<div style=\"border:1px solid #d5e0e2;border-top:0;padding:16px 20px;font-size:14px;line-height:1.6\">\n<p style=\"margin-top:0\">A workflow failed and may need a person to fix it.</p>\n<table style=\"border-collapse:collapse;font-size:14px\">\n<tr><td style=\"padding:4px 14px 4px 0;color:#5d7378\">Workflow</td><td><b>${esc(e.workflow)}</b></td></tr>\n<tr><td style=\"padding:4px 14px 4px 0;color:#5d7378\">Failed step</td><td><b>${esc(e.node)}</b></td></tr>\n<tr><td style=\"padding:4px 14px 4px 0;color:#5d7378\">When</td><td>${esc(when)}</td></tr>\n<tr><td style=\"padding:4px 14px 4px 0;color:#5d7378;vertical-align:top\">Error message</td><td>${esc(msg)}</td></tr>\n<tr><td style=\"padding:4px 14px 4px 0;color:#5d7378\">Execution ID</td><td>${esc(e.executionId)}</td></tr></table>\n<p style=\"background:#f3f8f8;border:1px solid #d5e0e2;border-radius:6px;padding:10px 12px\"><b>Likely cause:</b> ${esc(hint)}</p>\n${link}\n<p style=\"margin-bottom:0;font-size:12px;color:#5d7378\">The failure is also saved in the audit log (public.query_audit_log). Normal user mistakes, such as an empty question, do not trigger this email.</p>\n</div></div>`;\n\nreturn [{ json: { subject: `[Nile Mart Analyst] Action needed: error in ${e.workflow || 'a workflow'}`, html } }];\n"
+      },
+      "id": "d0afab24-4b72-4ec7-9adc-013933667bce",
+      "name": "Build Admin Email",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        144,
+        -176
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "admin@example.com",
+        "subject": "={{ $json.subject }}",
+        "message": "={{ $json.html }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "3aa8ae25-462a-4951-93bb-94704bc1fcf8",
+      "name": "Send Admin Alert",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        368,
+        -176
+      ],
+      "credentials": {
+        "gmailOAuth2": {
+          "name": "Gmail account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    }
+  ],
+  "connections": {
+    "Error Trigger": {
+      "main": [
+        [
+          {
+            "node": "Format Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Error": {
+      "main": [
+        [
+          {
+            "node": "Log Workflow Error",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Build Admin Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Admin Email": {
+      "main": [
+        [
+          {
+            "node": "Send Admin Alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true
+  },
+  "tags": []
+}

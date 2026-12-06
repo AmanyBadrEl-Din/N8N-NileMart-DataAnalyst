@@ -1,0 +1,488 @@
+{
+  "name": "02_Nile Analyst - Main & Ping (Webhook)",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "nile-analyst",
+        "responseMode": "responseNode",
+        "options": {
+          "allowedOrigins": "*"
+        }
+      },
+      "id": "c3dc9ab0-2be3-4322-ae08-9cad83eb432b",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -640,
+        -240
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const body = $json.body ?? $json;\nconst question = String(body.question ?? '').trim();\nif (!question) throw new Error('Validation: question is empty');\nif (question.length > 500) throw new Error('Validation: question is longer than 500 characters');\nconst sessionId = String(body.sessionId || 'anon-' + Date.now()).slice(0, 64);\nreturn [{ json: { question, sessionId, startedAt: Date.now() } }];"
+      },
+      "id": "374af884-2bea-47e2-ab19-0a008e3c2c25",
+      "name": "Prepare Input",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -416,
+        -240
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT table_schema, table_name, column_name, data_type\nFROM information_schema.columns\nWHERE table_schema = 'analytics'\nORDER BY table_name, ordinal_position;",
+        "options": {}
+      },
+      "id": "d0d8b11c-6507-47f4-942a-3133f62e3091",
+      "name": "Get Schema",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        -192,
+        -240
+      ],
+      "credentials": {
+        "postgres": {
+          "name": "Postgres_N8N Analyst"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Words for personal columns the assistant must never see\nconst BLOCKED_COLUMNS = ['email','phone','mobile','password','address','national_id','card_number','iban','first_name','last_name','full_name','customer_name'];\nconst prep = $('Prepare Input').first().json;\nconst byTable = {};\nfor (const r of $input.all().map(i => i.json)) {\n  if (!r.table_name) continue;\n  if (BLOCKED_COLUMNS.includes(String(r.column_name).toLowerCase())) continue;\n  const key = r.table_schema + '.' + r.table_name;\n  (byTable[key] ||= []).push(`${r.column_name} (${r.data_type})`);\n}\nconst schemaText = Object.entries(byTable).map(([t, cols]) => `- ${t}: ${cols.join(', ')}`).join('\\n');\nif (!schemaText) throw new Error('Schema is empty - check the Postgres credential can read the analytics views');\nreturn [{ json: { ...prep, schemaText } }];"
+      },
+      "id": "8622be41-6d31-4b0a-90c5-5820ca990c0a",
+      "name": "Build Schema Context",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -16,
+        -240
+      ],
+      "executeOnce": false
+    },
+    {
+      "parameters": {
+        "model": "openai/gpt-oss-120b",
+        "options": {
+          "temperature": 0
+        }
+      },
+      "id": "8a545467-9d60-4fa2-8873-ac417ee702c3",
+      "name": "Groq Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        64,
+        -16
+      ],
+      "credentials": {
+        "groqApi": {
+          "name": "Groq account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $('Build Schema Context').first().json.sessionId }}",
+        "contextWindowLength": 4
+      },
+      "id": "e89cea69-08d1-4168-9ba5-31f766ca40d0",
+      "name": "Chat Memory",
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        352,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "description": "Runs ONE read-only PostgreSQL SELECT query against the Nile Mart database and returns the rows as JSON. Input: the SQL string. If the result has an 'error' field, fix the query and call again.",
+        "workflowId": {
+          "__rl": true,
+          "value": "SELECT_WORKFLOW_01_AFTER_IMPORT",
+          "mode": "list",
+          "cachedResultName": "01_Nile Analyst - Safe SQL Runner"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "query": "={{ $fromAI('query', 'The complete read-only PostgreSQL SELECT statement to run', 'string') }}"
+          },
+          "matchingColumns": [
+            "query"
+          ],
+          "schema": [
+            {
+              "id": "query",
+              "displayName": "query",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "id": "324b5576-5351-44b0-a775-8db3eeccd9ca",
+      "name": "run_sql",
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        480,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const guardInfo = (() => {\n  const st = $json.intermediateSteps ?? [];\n  const obs = st.filter(s => s.action?.tool === 'run_sql').map(s => String(s.observation ?? ''));\n  if (!obs.length) return { guard: 'rejected', note: 'No query was run.' };\n  const last = obs[obs.length - 1];\n  const blockedCount = obs.filter(o => o.includes('BLOCKED:')).length;\n  if (last.includes('BLOCKED:')) return { guard: 'blocked', note: last.split('BLOCKED:')[1].replace(/[\"}\\\\]/g, '').trim().slice(0, 160) };\n  return { guard: 'accepted', note: blockedCount ? 'Accepted after ' + blockedCount + ' blocked attempt(s).' : '' };\n})();\n\nconst prep = $('Build Schema Context').first().json;\nconst out = String($json.output ?? '').trim();\nconst steps = $json.intermediateSteps ?? [];\nconst sqls = [];\nlet rows = null;\n\nconst parseRows = (obs) => {\n  try {\n    let v = typeof obs === 'string' ? JSON.parse(obs) : obs;\n    if (Array.isArray(v)) v = v[0];\n    if (v && Array.isArray(v.rows)) return v.rows;\n    if (v && v.json && Array.isArray(v.json.rows)) return v.json.rows;\n  } catch (e) {}\n  return null;\n};\n\nfor (const s of steps) {\n  if (s.action?.tool !== 'run_sql') continue;\n  const input = s.action.toolInput;\n  const q = typeof input === 'string' ? input : (input?.query ?? input?.input ?? '');\n  if (q) sqls.push(q);\n  const r = parseRows(s.observation);\n  if (r && r.length) rows = r;\n}\n\nlet chartUrl = '';\nif (/chart|graph|plot|visuali[sz]e|diagram/i.test(prep.question) && rows && rows.length >= 2) {\n  const keys = Object.keys(rows[0]);\n  const isNum = (v) => v !== null && v !== '' && !isNaN(Number(v));\n  const valueKey = keys.find(k => k !== keys[0] && rows.every(r => isNum(r[k]))) || keys.find(k => rows.every(r => isNum(r[k])));\n  const labelKey = keys.find(k => k !== valueKey);\n  if (valueKey && labelKey) {\n    const fmt = (v) => { let s = String(v).replace(/T.*$/, ''); if (/^\\d{4}-\\d{2}-01$/.test(s)) s = s.slice(0, 7); return s.slice(0, 24); };\n    const data = rows.slice(0, 30);\n    const labels = data.map(r => fmt(r[labelKey]));\n    const values = data.map(r => Number(r[valueKey]));\n    const isTime = labels.every(l => /^\\d{4}-\\d{2}/.test(l));\n    const cfg = {\n      type: isTime ? 'line' : 'bar',\n      data: { labels, datasets: [{ label: valueKey, data: values, borderColor: '#0F6B73', backgroundColor: isTime ? 'rgba(15,107,115,0.15)' : '#0F6B73', fill: isTime }] },\n      options: { legend: { display: false }, title: { display: true, text: valueKey + ' by ' + labelKey } }\n    };\n    chartUrl = 'https://quickchart.io/chart?w=640&h=380&bkg=white&c=' + encodeURIComponent(JSON.stringify(cfg));\n  }\n}\n\nreturn [{ json: {\n  ok: true, guard: guardInfo.guard, guardNote: guardInfo.note, answer: out, sql: sqls[sqls.length - 1] ?? '', allSql: sqls, chartUrl,\n  question: prep.question, sessionId: prep.sessionId, durationMs: Date.now() - prep.startedAt\n} }];"
+      },
+      "id": "6ff23977-30af-49c9-a973-a091f821ad18",
+      "name": "Format Response",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        576,
+        -400
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO public.query_audit_log (workflow_name, sql_text, approved, decision_reason, execution_success, returned_rows, session_id, execution_error, response_ms) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)",
+        "options": {
+          "queryReplacement": "={{ [ 'Main Analyst', $json.sql, !!$json.sql, ($json.sql ? 'Answered: ' : 'No query run (refused or not needed): ') + $json.question.slice(0,300), !!$json.sql, null, $json.sessionId, null, Math.round($json.durationMs || 0) ] }}"
+        }
+      },
+      "id": "6ab8f18e-e600-4011-9792-e864ac8be5b2",
+      "name": "Log to Audit Table",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        832,
+        -352
+      ],
+      "credentials": {
+        "postgres": {
+          "name": "Postgres_N8N Audit Writer"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "0b3be019-a729-4073-9412-91a17f391b3e",
+      "name": "Respond Success",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        832,
+        -512
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const prep = $('Build Schema Context').first().json;\nconst msg = $json.error?.message || $json.error || 'Unknown agent error';\nreturn [{ json: {\n  ok: false, answer: 'Sorry, I could not complete that analysis right now. Please try again in a moment or rephrase the question.',\n  error: String(msg).slice(0, 300), sql: '', chartUrl: '', question: prep.question, sessionId: prep.sessionId, durationMs: Date.now() - prep.startedAt\n} }];"
+      },
+      "id": "3c1e16e6-09bc-4d89-a9e8-ef14a038f770",
+      "name": "Build Friendly Error",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        608,
+        -160
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "bb1ff49c-f702-4711-a237-7e7227496ab2",
+      "name": "Respond Error",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        832,
+        -160
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO public.query_audit_log (workflow_name, sql_text, approved, decision_reason, execution_success, returned_rows, session_id, execution_error, response_ms) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)",
+        "options": {
+          "queryReplacement": "={{ [ 'Main Analyst', '', null, 'Agent error on: ' + $json.question.slice(0,300), false, 0, $json.sessionId, $json.error, Math.round($json.durationMs || 0) ] }}"
+        }
+      },
+      "id": "2606e3c8-ded4-446e-bc99-639850a65373",
+      "name": "Log Agent Error",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        848,
+        0
+      ],
+      "credentials": {
+        "postgres": {
+          "name": "Postgres_N8N Audit Writer"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "path": "nile-ping",
+        "responseMode": "responseNode",
+        "options": {
+          "allowedOrigins": "*"
+        }
+      },
+      "id": "865b3357-5230-43ac-8107-1420d8cbba74",
+      "name": "Ping Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -640,
+        -32
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { ok: true, service: 'n8n', time: $now.toISO() } }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "8c7058f4-77bd-4d2e-9273-fa0713462611",
+      "name": "Respond Ping",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        -400,
+        -32
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.question }}",
+        "needsFallback": true,
+        "options": {
+          "systemMessage": "=You are the Nile Mart data analyst assistant. Managers ask business questions in plain language; you answer from the company database.\n\nTODAY: {{ $now.format('yyyy-MM-dd') }}\n\nDATABASE VIEWS (PostgreSQL). Only these views exist for you. Always write the full name exactly as listed, for example analytics.v_orders:\n{{ $json.schemaText }}\n\nRULES\n1. Always use the run_sql tool to get numbers. Never invent or estimate data.\n2. Write ONE read-only PostgreSQL SELECT per call. List explicit columns (no SELECT *). Prefer aggregates (SUM, COUNT, AVG, GROUP BY) and ORDER BY ... LIMIT for rankings.\n3. If run_sql returns an error starting with \"SQL error\" or \"BLOCKED\", read the message, fix the query and try again (maximum 2 retries). If it still fails, tell the user honestly that you could not get the answer.\n4. You cannot modify data. If asked to insert, update, delete or change anything, refuse politely and explain you are read-only.\n5. You do not have access to personal data (names, phones, emails, addresses). If asked, say it is not available.\n6. For relative periods (\"last month\", \"last quarter\") compute exact dates from TODAY and use them in the query.\n7. Charts are drawn automatically by the system when the user asks for one. Never write chart links. For chart requests, run the query so it returns exactly two columns: first the label (for example the month), then the number, sorted in a sensible order, and then describe the result in words.\n8. Answer format: first the direct answer in 1-3 plain sentences with the key numbers, then a short bullet list if useful. ALWAYS finish with a line \"Data period: <start date> to <end date>\" (or \"All available data\" if no date filter). The dates in that line must be dates that really have data: the start date is never earlier than 2025-11-19 and the end date is never later than 2026-11-19. Do not paste SQL in the answer; the system shows it separately.\n9. If the question is ambiguous (which metric? which period?), pick the most reasonable interpretation, state it in one sentence, and answer.\n10. Business definitions (use exactly): Revenue = sum of line_total from analytics.v_order_items where order_status = 'completed' (shipping excluded). Gross profit = sum of line_profit with the same filter. Order count = count of distinct order_id with status 'completed' unless the user asks for all orders. Average order value = completed revenue divided by completed orders. Cancellation rate = cancelled orders divided by all orders. Active customer = at least one completed order in the period. Currency is EGP. Use order_month for monthly order trends and return_month for monthly return trends. Returns are in analytics.v_returns. Never add up order-level amounts after joining to order items, because that counts them twice. Always say which date column the period is based on.\n11. Data coverage: the data covers 2025-11-19 to 2026-11-19 only. If the requested period lies completely after 2026-11-19, say there is no data for it because the data ends on 2026-11-19. If the requested period is only partly covered (for example \"last month\" = November 2026, which only has data up to 19 November, or November 2025, which only has data from 19 November), still answer with the data that exists, and say clearly in the first sentence that the figure covers only part of the period (for example \"1 to 19 November 2026, because the data ends on 19 November\"). Never present a partial period as a full month, and do not compare a partial period with a full one without saying so.",
+          "maxIterations": 8,
+          "returnIntermediateSteps": true
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        176,
+        -240
+      ],
+      "id": "03b8fd8b-911e-4429-a6a7-090a651e6765",
+      "name": "AI Data Analyst",
+      "retryOnFail": false,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.5-flash-lite",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        224,
+        -16
+      ],
+      "id": "e9fd6b8b-69bb-49fd-8c7a-569471590876",
+      "name": "Gemini Backup",
+      "credentials": {
+        "googlePalmApi": {
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Prepare Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Input": {
+      "main": [
+        [
+          {
+            "node": "Get Schema",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Schema": {
+      "main": [
+        [
+          {
+            "node": "Build Schema Context",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Schema Context": {
+      "main": [
+        [
+          {
+            "node": "AI Data Analyst",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Response": {
+      "main": [
+        [
+          {
+            "node": "Respond Success",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Log to Audit Table",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Friendly Error": {
+      "main": [
+        [
+          {
+            "node": "Respond Error",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Log Agent Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Data Analyst",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Chat Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Data Analyst",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "run_sql": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Data Analyst",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ping Webhook": {
+      "main": [
+        [
+          {
+            "node": "Respond Ping",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini Backup": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Data Analyst",
+            "type": "ai_languageModel",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "AI Data Analyst": {
+      "main": [
+        [
+          {
+            "node": "Format Response",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Build Friendly Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true,
+    "timeSavedMode": "fixed",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "tags": []
+}

@@ -1,0 +1,157 @@
+{
+  "name": "04_Nile Analyst - Monday KPI Email",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 8 * * 1"
+            }
+          ]
+        }
+      },
+      "id": "2c39ec9e-80d4-44e1-ab0a-2ec4970d876d",
+      "name": "Every Monday 8 AM",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        2048,
+        -16
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH a AS (SELECT MAX(order_date) AS d FROM analytics.v_orders),\nitems AS (\n  SELECT oi.*, a.d\n  FROM analytics.v_order_items oi CROSS JOIN a\n  WHERE oi.order_status = 'completed' AND oi.order_date > a.d - 14\n),\nkpi AS (\n  SELECT\n    COALESCE(SUM(line_total)  FILTER (WHERE order_date >  d - 7), 0) AS revenue,\n    COALESCE(SUM(line_profit) FILTER (WHERE order_date >  d - 7), 0) AS profit,\n    COUNT(DISTINCT order_id)  FILTER (WHERE order_date >  d - 7)     AS orders,\n    COALESCE(SUM(line_total)  FILTER (WHERE order_date <= d - 7), 0) AS revenue_prev,\n    COALESCE(SUM(line_profit) FILTER (WHERE order_date <= d - 7), 0) AS profit_prev,\n    COUNT(DISTINCT order_id)  FILTER (WHERE order_date <= d - 7)     AS orders_prev\n  FROM items\n),\ntop_p AS (\n  SELECT product_name, SUM(line_total) AS rev FROM items\n  WHERE order_date > d - 7 GROUP BY product_name ORDER BY 2 DESC LIMIT 1\n),\ntop_c AS (\n  SELECT category, SUM(line_total) AS rev FROM items\n  WHERE order_date > d - 7 GROUP BY category ORDER BY 2 DESC LIMIT 1\n),\nplaced AS (\n  SELECT COUNT(*) FILTER (WHERE o.order_date >  a.d - 7) AS placed,\n         COUNT(*) FILTER (WHERE o.order_date <= a.d - 7) AS placed_prev,\n         COUNT(*) FILTER (WHERE o.order_date >  a.d - 7 AND o.status = 'cancelled') AS cancelled,\n         COUNT(*) FILTER (WHERE o.order_date <= a.d - 7 AND o.status = 'cancelled') AS cancelled_prev\n  FROM analytics.v_orders o CROSS JOIN a WHERE o.order_date > a.d - 14\n),\nret AS (\n  SELECT COUNT(*) FILTER (WHERE r.return_date >  a.d - 7) AS returns_count,\n         COALESCE(SUM(r.refund_amount) FILTER (WHERE r.return_date >  a.d - 7), 0) AS refunds,\n         COUNT(*) FILTER (WHERE r.return_date <= a.d - 7) AS returns_prev,\n         COALESCE(SUM(r.refund_amount) FILTER (WHERE r.return_date <= a.d - 7), 0) AS refunds_prev\n  FROM analytics.v_returns r CROSS JOIN a WHERE r.return_date > a.d - 14\n),\ncat_cmp AS (\n  SELECT json_agg(json_build_object('category', x.category, 'this_week', x.t, 'prev_week', x.p) ORDER BY x.t DESC) AS j\n  FROM (SELECT category,\n               COALESCE(SUM(line_total) FILTER (WHERE order_date >  d - 7), 0) AS t,\n               COALESCE(SUM(line_total) FILTER (WHERE order_date <= d - 7), 0) AS p\n        FROM items GROUP BY category) x\n),\ntop5 AS (\n  SELECT json_agg(json_build_object('product_name', y.product_name, 'units', y.units, 'revenue', y.rev) ORDER BY y.rev DESC) AS j\n  FROM (SELECT product_name, SUM(quantity) AS units, SUM(line_total) AS rev\n        FROM items WHERE order_date > d - 7\n        GROUP BY product_name ORDER BY 3 DESC LIMIT 5) y\n),\nreg_cmp AS (\n  SELECT json_agg(json_build_object('region', z.region_name, 'this_week', z.t, 'prev_week', z.p) ORDER BY z.t DESC) AS j\n  FROM (SELECT region_name,\n               COALESCE(SUM(line_total) FILTER (WHERE order_date >  d - 7), 0) AS t,\n               COALESCE(SUM(line_total) FILTER (WHERE order_date <= d - 7), 0) AS p\n        FROM items GROUP BY region_name) z\n),\ndaily AS (\n  SELECT json_agg(json_build_object('day', x.day::text, 'orders', x.cnt) ORDER BY x.day) AS daily\n  FROM (SELECT o.order_date AS day, COUNT(*) AS cnt\n        FROM analytics.v_orders o CROSS JOIN a\n        WHERE o.order_date > a.d - 14 GROUP BY o.order_date) x\n)\nSELECT (a.d - 6)::text AS week_start, a.d::text AS week_end,\n       (a.d - 13)::text AS prev_start, (a.d - 7)::text AS prev_end,\n       k.revenue, k.profit, k.orders, k.revenue_prev, k.profit_prev, k.orders_prev,\n       tp.product_name AS top_product, tp.rev AS top_product_revenue,\n       tc.category AS top_category, tc.rev AS top_category_revenue,\n       pl.placed, pl.placed_prev, pl.cancelled, pl.cancelled_prev,\n       r.returns_count, r.refunds, r.returns_prev, r.refunds_prev,\n       cc.j AS categories, tp5.j AS top_products, rg.j AS regions, dl.daily\nFROM a CROSS JOIN kpi k\nLEFT JOIN top_p tp ON true\nLEFT JOIN top_c tc ON true\nCROSS JOIN placed pl\nCROSS JOIN ret r\nCROSS JOIN daily dl\nCROSS JOIN cat_cmp cc\nCROSS JOIN top5 tp5\nCROSS JOIN reg_cmp rg;",
+        "options": {}
+      },
+      "id": "c23fcfbb-5e1b-436d-a45b-29aa70432437",
+      "name": "Get Weekly KPIs",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        2288,
+        -16
+      ],
+      "credentials": {
+        "postgres": {
+          "name": "Postgres_N8N Analyst"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const r = $input.first().json;\nconst n = v => Number(v ?? 0);\nconst esc = s => String(s ?? '').replace(/[&<>\"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;'}[c]));\nconst money = v => n(v).toLocaleString('en-US', { maximumFractionDigits: 0 }) + ' EGP';\nconst num = v => n(v).toLocaleString('en-US');\nconst fmtDate = s => new Date(s + 'T00:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });\nconst pctChange = (cur, prev) => (n(prev) ? (n(cur) - n(prev)) / n(prev) * 100 : null);\n\n// ---- data freshness ----\nconst todayCairo = new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' });\nconst ageDays = Math.round((Date.parse(todayCairo) - Date.parse(r.week_end)) / 86400000);\nconst generated = new Date().toLocaleString('en-GB', { timeZone: 'Africa/Cairo', dateStyle: 'medium', timeStyle: 'short' }) + ' Cairo time';\nconst fresh = ageDays <= 2;\nconst freshText = fresh\n  ? 'Up to date: the latest order is from ' + fmtDate(r.week_end) + '.'\n  : 'Warning: the latest order in the database is from ' + fmtDate(r.week_end) + ', which is ' + ageDays + ' days ago. These figures may not be current.';\n\n// ---- rates ----\nconst cancRate = n(r.placed) ? 100 * n(r.cancelled) / n(r.placed) : null;\nconst cancRatePrev = n(r.placed_prev) ? 100 * n(r.cancelled_prev) / n(r.placed_prev) : null;\nconst aov = n(r.orders) ? n(r.revenue) / n(r.orders) : 0;\nconst aovPrev = n(r.orders_prev) ? n(r.revenue_prev) / n(r.orders_prev) : 0;\nconst rateText = v => (v === null ? 'n/a' : v.toFixed(1) + '%');\n\nconst GOOD = '#1b7f3b', BAD = '#b3261e', GREY = '#5d7378';\n// higherIsBetter: true = up is good, false = up is bad\nconst pctCell = (cur, prev, higherIsBetter) => {\n  const p = pctChange(cur, prev);\n  if (p === null) return ['n/a', GREY];\n  const up = p >= 0;\n  const good = higherIsBetter ? up : !up;\n  return [(up ? '▲ +' : '▼ ') + p.toFixed(1) + '%', Math.abs(p) < 0.05 ? GREY : (good ? GOOD : BAD)];\n};\nconst ptsCell = (cur, prev) => {\n  if (cur === null || prev === null) return ['n/a', GREY];\n  const d = cur - prev;\n  return [(d >= 0 ? '▲ +' : '▼ ') + d.toFixed(1) + ' pts', Math.abs(d) < 0.05 ? GREY : (d <= 0 ? GOOD : BAD)];\n};\n\n// label, explanation, this week, previous week, [change text, colour]\nconst rows = [\n  ['Orders placed', 'All orders created, any status', num(r.placed), num(r.placed_prev), pctCell(r.placed, r.placed_prev, true)],\n  ['Completed orders *', 'Orders already delivered', num(r.orders), num(r.orders_prev), pctCell(r.orders, r.orders_prev, true)],\n  ['Revenue *', 'Completed orders, no shipping', money(r.revenue), money(r.revenue_prev), pctCell(r.revenue, r.revenue_prev, true)],\n  ['Gross profit *', 'Completed orders', money(r.profit), money(r.profit_prev), pctCell(r.profit, r.profit_prev, true)],\n  ['Average order value *', 'Revenue ÷ completed orders', money(aov), money(aovPrev), pctCell(aov, aovPrev, true)],\n  ['Cancellation rate', 'Cancelled ÷ orders placed', rateText(cancRate), rateText(cancRatePrev), ptsCell(cancRate, cancRatePrev)],\n  ['Returns', 'Number of returns recorded', num(r.returns_count), num(r.returns_prev), pctCell(r.returns_count, r.returns_prev, false)],\n  ['Refunds paid', 'Value of those returns', money(r.refunds), money(r.refunds_prev), pctCell(r.refunds, r.refunds_prev, false)]\n];\n\nconst td = 'padding:9px 10px;border-bottom:1px solid #d5e0e2;';\nconst tr = rows.map(x =>\n  `<tr><td style=\"${td}color:#10262b\"><b>${esc(x[0])}</b><br><span style=\"font-size:11px;color:${GREY}\">${esc(x[1])}</span></td>` +\n  `<td style=\"${td}font-weight:bold;color:#10262b;text-align:right\">${esc(x[2])}</td>` +\n  `<td style=\"${td}color:${GREY};text-align:right\">${esc(x[3])}</td>` +\n  `<td style=\"${td}font-weight:bold;text-align:right;color:${x[4][1]}\">${esc(x[4][0])}</td></tr>`\n).join('');\n\n// ---- three executive highlights ----\nconst op = pctChange(r.placed, r.placed_prev);\nconst h1 = op === null\n  ? `Orders placed: ${num(r.placed)} this week (no earlier week to compare).`\n  : `Orders placed: ${num(r.placed)}, ${op >= 0 ? 'up' : 'down'} ${Math.abs(op).toFixed(1)}% from ${num(r.placed_prev)} in the previous week.`;\nconst h2 = r.top_product\n  ? `Best seller: ${r.top_product} (${money(r.top_product_revenue)}). Best category: ${r.top_category || 'n/a'}${r.top_category ? ' (' + money(r.top_category_revenue) + ')' : ''}.`\n  : 'No completed sales yet in this period, so there is no best seller to report.';\nconst cd = (cancRate !== null && cancRatePrev !== null) ? cancRate - cancRatePrev : null;\nconst h3 = cancRate === null\n  ? 'No orders were placed this week, so no cancellation rate is available.'\n  : `Cancellation rate is ${cancRate.toFixed(1)}%` + (cd === null ? '' : ` (${cd >= 0 ? '+' : ''}${cd.toFixed(1)} pts vs previous week)`) + `. Returns: ${num(r.returns_count)}, ${money(r.refunds)} refunded.`;\nconst highlights = [h1, h2, h3].map(t => `<li style=\"margin-bottom:6px\">${esc(t)}</li>`).join('');\n\n// ---- chart ----\nlet daily = r.daily;\nif (typeof daily === 'string') { try { daily = JSON.parse(daily); } catch (e) { daily = []; } }\ndaily = Array.isArray(daily) ? daily : [];\nlet chartHtml = '';\nif (daily.length >= 2) {\n  const isPrev = x => String(x.day) <= String(r.prev_end);\n  const cfg = {\n    type: 'bar',\n    data: { labels: daily.map(x => String(x.day).slice(5)),\n            datasets: [\n              { label: 'Previous week (' + fmtDate(r.prev_start).slice(0, -5) + ' to ' + fmtDate(r.prev_end).slice(0, -5) + ')',\n                data: daily.map(x => isPrev(x) ? n(x.orders) : null), backgroundColor: '#9fb8bc' },\n              { label: 'This week (' + fmtDate(r.week_start).slice(0, -5) + ' to ' + fmtDate(r.week_end).slice(0, -5) + ')',\n                data: daily.map(x => isPrev(x) ? null : n(x.orders)), backgroundColor: '#0F6B73' }\n            ] },\n    options: {\n      legend: { display: true, position: 'bottom' },\n      title: { display: true, text: 'Orders placed per day: this week vs previous week' },\n      layout: { padding: { top: 24 } },\n      scales: { xAxes: [{ stacked: true }], yAxes: [{ stacked: true, ticks: { beginAtZero: true } }] },\n      plugins: { datalabels: { display: true, anchor: 'end', align: 'top', color: '#10262b', font: { weight: 'bold', size: 12 } } }\n    }\n  };\n  const url = 'https://quickchart.io/chart?w=640&h=300&bkg=white&c=' + encodeURIComponent(JSON.stringify(cfg));\n  chartHtml = `<div style=\"background:#ffffff;border:1px solid #d5e0e2;border-top:0;padding:12px\"><img src=\"${url}\" width=\"600\" style=\"max-width:100%;height:auto\" alt=\"Orders placed per day, last 14 days\"></div>`;\n}\n\nconst arr = v => { if (typeof v === 'string') { try { v = JSON.parse(v); } catch (e) { v = []; } } return Array.isArray(v) ? v : []; };\nconst cats = arr(r.categories), prods = arr(r.top_products), regs = arr(r.regions);\nconst box = 'background:#ffffff;border:1px solid #d5e0e2;border-top:0;';\nconst h3s = 'font-size:15px;font-weight:bold;padding:14px 16px 4px;';\nconst thS = 'padding:7px 10px;font-size:12px;color:#5d7378;border-bottom:1px solid #d5e0e2;';\nconst tdS = 'padding:8px 10px;border-bottom:1px solid #eef3f4;font-size:14px;';\n\nlet catChartHtml = '';\nif (cats.length) {\n  const catMax = Math.max(1, ...cats.map(x => Math.max(n(x.this_week), n(x.prev_week))));\n  const yMax = Math.ceil(catMax * 1.25 / 1000) * 1000; // headroom so the top labels never touch the legend\n  const cfg2 = {\n    type: 'bar',\n    data: { labels: cats.map(x => x.category),\n            datasets: [\n              { label: 'Previous week', data: cats.map(x => Math.round(n(x.prev_week))), backgroundColor: '#9fb8bc' },\n              { label: 'This week', data: cats.map(x => Math.round(n(x.this_week))), backgroundColor: '#0F6B73' }\n            ] },\n    options: {\n      legend: { display: true, position: 'top', labels: { padding: 14 } },\n      title: { display: true, text: 'Revenue by category (EGP): this week vs previous week' },\n      layout: { padding: { top: 28 } },\n      scales: { yAxes: [{ ticks: { beginAtZero: true, max: yMax } }] },\n      plugins: { datalabels: { display: true, anchor: 'end', align: 'top', color: '#10262b', font: { weight: 'bold', size: 10 } } }\n    }\n  };\n  const url2 = 'https://quickchart.io/chart?w=640&h=340&bkg=white&c=' + encodeURIComponent(JSON.stringify(cfg2));\n  catChartHtml = `<div style=\"${box}padding:12px\"><img src=\"${url2}\" width=\"600\" style=\"max-width:100%;height:auto\" alt=\"Revenue by category, this week vs previous week\"></div>`;\n}\n\nconst prodRows = prods.map(x => `<tr><td style=\"${tdS}\">${esc(x.product_name)}</td><td style=\"${tdS}text-align:right\">${num(x.units)}</td><td style=\"${tdS}text-align:right;font-weight:bold\">${money(x.revenue)}</td></tr>`).join('');\nconst prodHtml = `<div style=\"${box}\"><div style=\"${h3s}\">Top 5 products</div>` + (prods.length\n  ? `<table style=\"width:100%;border-collapse:collapse\"><tr><th style=\"${thS}text-align:left\">Product</th><th style=\"${thS}text-align:right\">Units</th><th style=\"${thS}text-align:right\">Revenue *</th></tr>${prodRows}</table>`\n  : `<p style=\"padding:0 16px 12px;font-size:13px;color:${GREY}\">No completed sales in this period yet.</p>`) + `</div>`;\n\nconst regRows = regs.map(x => {\n  const c = pctCell(x.this_week, x.prev_week, true);\n  const txt = n(x.prev_week) ? c[0] : 'new';\n  return `<tr><td style=\"${tdS}\">${esc(x.region)}</td><td style=\"${tdS}text-align:right;font-weight:bold\">${money(x.this_week)}</td><td style=\"${tdS}text-align:right;color:${GREY}\">${money(x.prev_week)}</td><td style=\"${tdS}text-align:right;font-weight:bold;color:${c[1]}\">${esc(txt)}</td></tr>`;\n}).join('');\nconst regHtml = `<div style=\"${box}\"><div style=\"${h3s}\">Revenue by region</div>` + (regs.length\n  ? `<table style=\"width:100%;border-collapse:collapse\"><tr><th style=\"${thS}text-align:left\">Region</th><th style=\"${thS}text-align:right\">This week *</th><th style=\"${thS}text-align:right\">Previous week</th><th style=\"${thS}text-align:right\">Change</th></tr>${regRows}</table>`\n  : `<p style=\"padding:0 16px 12px;font-size:13px;color:${GREY}\">No completed sales in this period yet.</p>`) + `</div>`;\n\nconst periodBox = `<div style=\"background:#f3f8f8;border:1px solid #d5e0e2;border-top:0;padding:12px 16px;font-size:13px;line-height:1.6\">\n<b>Reporting period:</b> ${esc(fmtDate(r.week_start))} to ${esc(fmtDate(r.week_end))} (7 days)<br>\n<b>Compared with:</b> ${esc(fmtDate(r.prev_start))} to ${esc(fmtDate(r.prev_end))} (previous 7 days)<br>\n<b>Data freshness:</b> <span style=\"color:${fresh ? GOOD : BAD};font-weight:bold\">${esc(freshText)}</span><br>\n<b>Email generated:</b> ${esc(generated)}</div>`;\n\nconst html = `<div style=\"font-family:Segoe UI,Arial,sans-serif;max-width:660px;margin:auto;color:#10262b\">\n<div style=\"background:#0a4d54;color:#ffffff;padding:18px 20px;border-radius:8px 8px 0 0\">\n<div style=\"font-size:20px;font-weight:bold\">Nile Mart weekly summary</div>\n<div style=\"font-size:14px;color:#d9a441\">${esc(fmtDate(r.week_start))} to ${esc(fmtDate(r.week_end))}</div></div>\n${periodBox}\n<div style=\"background:#ffffff;border:1px solid #d5e0e2;border-top:0;padding:12px 16px 4px\">\n<div style=\"font-size:15px;font-weight:bold;margin-bottom:6px\">Highlights</div>\n<ul style=\"margin:0 0 8px 18px;padding:0;font-size:14px;line-height:1.5\">${highlights}</ul></div>\n<table style=\"width:100%;border-collapse:collapse;background:#ffffff;border:1px solid #d5e0e2;border-top:0;font-size:14px\">\n<tr style=\"background:#e8f1f2;color:#10262b;font-size:12px\"><th style=\"padding:8px 10px;text-align:left\">KPI</th><th style=\"padding:8px 10px;text-align:right\">This week</th><th style=\"padding:8px 10px;text-align:right\">Previous week</th><th style=\"padding:8px 10px;text-align:right\">Change</th></tr>\n${tr}</table>\n${chartHtml}\n${catChartHtml}\n${prodHtml}\n${regHtml}\n<p style=\"font-size:12px;color:${GREY};margin-top:12px\">Week = the 7 most recent days with order data. * Revenue, profit and completed-order figures count completed orders only, by order date, shipping excluded. Orders still pending or shipped are not counted yet, so this week's starred figures are not final and the change against the previous week can look lower than it will end up. Green means a favourable change, red an unfavourable one. Amounts in EGP. Generated automatically from the approved analytics views.</p></div>`;\n\nreturn [{ json: { subject: `Nile Mart weekly KPIs: ${fmtDate(r.week_start)} to ${fmtDate(r.week_end)}`, html, weekEnd: r.week_end } }];"
+      },
+      "id": "f42addb4-675e-42e5-bf20-3443b5a66a75",
+      "name": "Build Email",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2528,
+        -16
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "manager@example.com",
+        "subject": "={{ $json.subject }}",
+        "message": "={{ $json.html }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "18ede8b5-4514-4296-9b24-c5a1f9cf8fda",
+      "name": "Send KPI Email",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        2736,
+        -144
+      ],
+      "credentials": {
+        "gmailOAuth2": {
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO public.query_audit_log (workflow_name, sql_text, approved, decision_reason, execution_success, returned_rows, session_id, execution_error) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)",
+        "options": {
+          "queryReplacement": "={{ [ 'Monday KPI Email', 'Weekly KPI summary query', true, 'Weekly KPI email sent for week ending ' + $('Build Email').first().json.weekEnd, true, 1, 'scheduled', null ] }}"
+        }
+      },
+      "id": "cac9f75e-5943-48a3-9a8f-fd578688436b",
+      "name": "Log KPI Email",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        2736,
+        64
+      ],
+      "credentials": {
+        "postgres": {
+          "name": "Postgres_N8N Audit Writer"
+        }
+      },
+      "onError": "continueRegularOutput"
+    }
+  ],
+  "connections": {
+    "Every Monday 8 AM": {
+      "main": [
+        [
+          {
+            "node": "Get Weekly KPIs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Weekly KPIs": {
+      "main": [
+        [
+          {
+            "node": "Build Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Email": {
+      "main": [
+        [
+          {
+            "node": "Send KPI Email",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Log KPI Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send KPI Email": {
+      "main": [
+        []
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true,
+    "timeSavedMode": "fixed",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "tags": []
+}
