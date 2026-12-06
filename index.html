@@ -291,7 +291,7 @@ body.printing #v-dash .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
   <ol class="layers">
     <li><b>Ask.</b> The website sends the question to the n8n Webhook.</li>
     <li><b>Prepare.</b> The question is checked, and the list of approved views and columns is read from the database.</li>
-    <li><b>Think.</b> The AI agent (Groq) writes one read-only SQL query and sends it to the Safe SQL Runner workflow. If Groq fails, for example its daily limit ends, Gemini Backup takes over.</li>
+    <li><b>Think.</b> The AI agent (Groq) writes one read-only SQL query and sends it to the Safe SQL Runner workflow. If Groq fails, for example its limit is reached, Gemini Backup takes over automatically (tested on 5 Dec 2026). The agent states which date column it used and never presents a partial month as a full one.</li>
     <li><b>Guard.</b> The guard allows one SELECT on the approved views only. Anything else is blocked and logged.</li>
     <li><b>Answer.</b> Rows come back (maximum 200), the agent explains them, a chart is added if asked, and the answer is logged.</li>
     <li><b>Label.</b> The website shows a badge on each answer: <i>Guard: accepted</i>, <i>Guard: blocked</i> or <i>Request rejected</i> (no query was needed or allowed), and the green lights in the Workflow steps panel.</li>
@@ -305,8 +305,8 @@ body.printing #v-dash .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
       <div class="chain" style="margin-top:6px"><span>Format Error</span><i>→</i><span>Build Admin Email (Code)</span><i>→</i><span>Send Admin Alert (Gmail)</span></div></div>
     <div class="card"><h3>04 Monday KPI Email</h3><p>Every Monday at 8:00 (Cairo): weekly figures with previous-week values, reporting period and data freshness, three highlights, two charts, a Top 5 products table and a revenue-by-region table.</p>
       <div class="chain"><span>Schedule Trigger</span><i>→</i><span>Get Weekly KPIs (Postgres)</span><i>→</i><span>Build Email (Code)</span><i>→</i><span>Send KPI Email (Gmail)</span><i>+</i><span>Log KPI Email (in parallel)</span></div></div>
-    <div class="card"><h3>05 Dashboard Data</h3><p>Feeds the Dashboard page with summary figures from the approved views. The Refresh button calls it.</p>
-      <div class="chain"><span>Dashboard Webhook (GET /nile-dashboard)</span><i>→</i><span>Get Dashboard Data (Postgres: KPIs, months, categories, products, regions, status)</span><i>→</i><span>Respond Dashboard</span></div></div>
+    <div class="card"><h3>05 Dashboard Data</h3><p>Feeds the Dashboard page from the approved views. The period buttons send <b>range=7d, 30d, 3m or all</b>; every figure and chart follows that period, with trends by day (7 and 30 days), week (3 months) or month (all time). It also counts orders that are still pending or shipped, flags partial weeks and months, and reports the AI analysis status of returns. The page can export the result as an Excel file or a PDF report.</p>
+      <div class="chain"><span>Dashboard Webhook (GET /nile-dashboard)</span><i>→</i><span>Get Dashboard Data (Postgres, one read-only query: KPIs vs previous period, trends, categories, products, regions, segments, status, returns, AI status)</span><i>→</i><span>Respond Dashboard</span></div></div>
   </div>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
