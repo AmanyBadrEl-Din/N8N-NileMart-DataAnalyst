@@ -30,7 +30,6 @@ n8n-AI-Automation-Project/
 ├── workflows/
 ├── documentation/
 ├── screenshots/
-├── reports/
 └── resources/
 ```
 
