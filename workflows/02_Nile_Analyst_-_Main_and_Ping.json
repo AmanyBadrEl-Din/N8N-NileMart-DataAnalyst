@@ -324,6 +324,41 @@
           "name": "Google Gemini(PaLM) Api account"
         }
       }
+    },
+    {
+      "parameters": {
+        "jsCode": "// n8n Code node \"Estimate AI Usage\" (Run Once for All Items)\n// Place it AFTER \"Format Response\" (a new branch next to Respond Success and Log to Audit Table).\n// It never changes the answer the manager sees; it only adds a \"usage\" object for the logging node.\n//\n// 1) If the agent output contains real token numbers, they are used (method = 'actual').\n// 2) Otherwise tokens are ESTIMATED from text length (about 4 characters per token, method = 'estimated').\n//    Calibrate the constants once against the Groq console (see the setup steps).\n\n// Model names must match the chat model nodes AND public.model_prices\nconst GROQ_MODEL = 'openai/gpt-oss-120b';\nconst GEMINI_MODEL = 'models/gemini-3.5-flash-lite';\nconst GEMINI_NODE = 'Gemini Backup';   // exact name of the Gemini node on the canvas\n\n// Calibrated on 9 Dec 2026 against Groq's real counts (execution 4080: 2,658 in / 425 out)\nconst SYSTEM_PROMPT_CHARS = 3541;      // length of the agent's system message WITHOUT the schema list\nconst TOOL_SCHEMA_TOKENS = 100;        // run_sql name, description and input schema, sent with every call\nconst MEMORY_TOKENS = 100;             // average chat memory resent with every call (grows in follow-up questions)\nconst REASONING_TOKENS_PER_CALL = 150; // the model \"thinks\" before it writes; these hidden tokens are billed as output\nconst CHARS_PER_TOKEN = 4;\n\n// Which model answered? The backup node only appears in the run if the agent had to call it.\nconst wasRun = (name) => { try { return $(name).isExecuted === true; } catch (e) { return false; } };\nconst usedGemini = wasRun(GEMINI_NODE);\nconst MODEL = usedGemini ? GEMINI_MODEL : GROQ_MODEL;\nconst PROVIDER = usedGemini ? 'Gemini' : 'Groq';\n\nconst tok = (v) => {\n  const s = typeof v === 'string' ? v : JSON.stringify(v ?? '');\n  return Math.ceil(s.length / CHARS_PER_TOKEN);\n};\nconst scrub = (t) => String(t)\n  .replace(/[A-Za-z0-9._%+\\-]+@[A-Za-z0-9.\\-]+\\.[A-Za-z]{2,}/g, '[email]')\n  .replace(/\\b\\d{9,}\\b/g, '[number]');\n\nconst r = $input.first().json;                       // output of Format Response\nconst agent = $('AI Data Analyst').first().json;     // output of the AI agent\nconst schemaText = String($('Build Schema Context').first().json.schemaText ?? '');\nconst question = String(r.question ?? '');\nconst answer = String(agent.output ?? r.answer ?? '');\nconst steps = Array.isArray(agent.intermediateSteps) ? agent.intermediateSteps : [];\n\nlet inputTokens = 0, outputTokens = 0, method = 'estimated';\n\n// ---- 1) real usage, if the agent returned it (field names differ between n8n versions) ----\nconst u = agent.tokenUsage || agent.usage || agent.usage_metadata || null;\nconst realIn = u && (u.promptTokens ?? u.prompt_tokens ?? u.input_tokens);\nconst realOut = u && (u.completionTokens ?? u.completion_tokens ?? u.output_tokens);\nif (Number(realIn) > 0 && Number.isFinite(Number(realOut))) {\n  inputTokens = Number(realIn); outputTokens = Number(realOut); method = 'actual';\n} else {\n  // ---- 2) estimate: every tool call is one more model call that re-sends everything so far ----\n  const base = Math.ceil((SYSTEM_PROMPT_CHARS + schemaText.length) / CHARS_PER_TOKEN)\n             + TOOL_SCHEMA_TOKENS + MEMORY_TOKENS + tok(question);\n  let carried = 0; // earlier tool calls and their results, already in the conversation\n  for (const s of steps) {\n    inputTokens += base + carried;\n    const callOut = tok((s.action && (s.action.toolInput ?? s.action)) ?? '') + 20; // the SQL the model wrote\n    outputTokens += callOut + REASONING_TOKENS_PER_CALL;\n    carried += callOut + tok(s.observation ?? '');\n  }\n  inputTokens += base + carried;                     // final call that writes the answer\n  outputTokens += tok(answer) + REASONING_TOKENS_PER_CALL;\n}\n\nreturn [{ json: {\n  usage: {\n    execution_id: String($execution.id ?? ''),\n    workflow: String($workflow.name ?? ''),\n    model: MODEL,\n    provider: PROVIDER,\n    session_id: String(r.sessionId ?? ''),\n    question: scrub(question).slice(0, 500),\n    guard: String(r.guard ?? ''),\n    tool_calls: steps.length,\n    llm_calls: steps.length + 1,\n    input_tokens: inputTokens,\n    output_tokens: outputTokens,\n    response_ms: Math.round(Number(r.durationMs) || 0),\n    method,\n  },\n} }];\n"
+      },
+      "name": "Estimate AI Usage",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        832,
+        -560
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO public.llm_usage (execution_id, workflow, model, session_id, question, guard, tool_calls, llm_calls, input_tokens, output_tokens, response_ms, method, provider) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)",
+        "options": {
+          "queryReplacement": "={{ [ $json.usage.execution_id, $json.usage.workflow, $json.usage.model, $json.usage.session_id, $json.usage.question, $json.usage.guard, $json.usage.tool_calls, $json.usage.llm_calls, $json.usage.input_tokens, $json.usage.output_tokens, $json.usage.response_ms, $json.usage.method, $json.usage.provider ] }}"
+        }
+      },
+      "name": "Log AI Usage",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        1072,
+        -560
+      ],
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "postgres": {
+          "name": "Postgres_N8N Audit Writer"
+        }
+      }
     }
   ],
   "connections": {
@@ -381,6 +416,11 @@
           },
           {
             "node": "Log to Audit Table",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Estimate AI Usage",
             "type": "main",
             "index": 0
           }
@@ -470,6 +510,17 @@
         [
           {
             "node": "Build Friendly Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Estimate AI Usage": {
+      "main": [
+        [
+          {
+            "node": "Log AI Usage",
             "type": "main",
             "index": 0
           }
