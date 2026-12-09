@@ -88,6 +88,7 @@ body.collapsed>aside .conn{padding:8px;justify-content:center}
 .aitiles>div{background:var(--bg);border-radius:8px;padding:10px 12px}
 .aitiles .l{font-size:13px;color:var(--mute)}.aitiles .v{font:700 22px "Bricolage Grotesque",sans-serif}
 .aistat .n{font-size:12px;color:var(--mute);margin:2px 0 0}
+.aitiles.four{grid-template-columns:repeat(4,minmax(0,1fr))}@media(max-width:900px){.aitiles.four{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:700px){.aitiles{grid-template-columns:1fr}}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:16px}
 .card.wide{grid-column:1/-1}
@@ -282,7 +283,22 @@ body.printing #v-dash .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
     </div>
     <p class="n" id="ai-msg"></p>
   </div>
-  <p class="note">Data comes from the five approved analytics views through a read-only database role, fetched by n8n. No customer names, emails, phone numbers or original return descriptions are included. The period buttons count back from the latest date in the data (not from today), and every chart follows the selected period: by day for 7 and 30 days, by week for 3 months, by month for all time. Returns are counted by the date the return was recorded, except return rate, which follows the original order date.</p>
+  <h3 class="sec">AI assistant usage and cost</h3>
+  <p class="secs">How much the AI assistant was used and what it would cost at paid prices. These figures are live: the period counts back from today, not from the sales data.</p>
+  <div class="aistat" id="aiu">
+    <h3>AI usage in the period</h3>
+    <div class="aitiles four">
+      <div><div class="l">Questions answered by the AI</div><div class="v" id="aiu-q">–</div><div class="n" id="aiu-split"></div></div>
+      <div><div class="l">AI cost at paid prices</div><div class="v" id="aiu-cost">–</div><div class="n">Groq free tier: 0 USD actually paid</div></div>
+      <div><div class="l">Average cost per question</div><div class="v" id="aiu-avg">–</div><div class="n" id="aiu-tok"></div></div>
+      <div><div class="l">Average answer time</div><div class="v" id="aiu-time">–</div><div class="n">From question received to answer sent</div></div>
+    </div>
+    <p class="n" id="aiu-msg"></p>
+  </div>
+  <div class="grid" style="margin-top:14px">
+    <div class="card wide"><h3>AI cost per day</h3><p class="cap" id="aiucap">Cost in USD at paid list prices, split by the AI that answered, with the number of questions</p><div class="cv"><canvas id="c-aicost" role="img" aria-label="AI cost per day in US dollars, split by Groq and Gemini, with the number of questions"></canvas></div></div>
+  </div>
+  <p class="note">Data comes from the five approved analytics views through a read-only database role, fetched by n8n. No customer names, emails, phone numbers or original return descriptions are included. The period buttons count back from the latest date in the data (not from today), and every chart follows the selected period: by day for 7 and 30 days, by week for 3 months, by month for all time. Returns are counted by the date the return was recorded, except return rate, which follows the original order date. AI usage comes from daily totals only (no questions or sessions) and counts back from today; tracking started on 9 Dec 2026. Token counts are estimated from the text and were checked against Groq's own counts (within about 10%).</p>
 </main>
 <main class="page" id="v-schema" hidden>
   <h2>Workflow schema</h2>
@@ -306,8 +322,8 @@ body.printing #v-dash .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
       <div class="chain" style="margin-top:6px"><span>Format Error</span><i>→</i><span>Build Admin Email (Code)</span><i>→</i><span>Send Admin Alert (Gmail)</span></div></div>
     <div class="card"><h3>04 Monday KPI Email</h3><p>Every Monday at 8:00 (Cairo): weekly figures with previous-week values, reporting period and data freshness, three highlights, two charts, a Top 5 products table and a revenue-by-region table.</p>
       <div class="chain"><span>Schedule Trigger</span><i>→</i><span>Get Weekly KPIs (Postgres)</span><i>→</i><span>Build Email (Code)</span><i>→</i><span>Send KPI Email (Gmail)</span><i>+</i><span>Log KPI Email (in parallel)</span></div></div>
-    <div class="card"><h3>05 Dashboard Data</h3><p>Feeds the Dashboard page from the approved views. The period buttons send <b>range=7d, 30d, 3m or all</b>; every figure and chart follows that period, with trends by day (7 and 30 days), week (3 months) or month (all time). It also counts orders that are still pending or shipped, flags partial weeks and months, and reports the AI analysis status of returns. The page can export the result as an Excel file or a PDF report.</p>
-      <div class="chain"><span>Dashboard Webhook (GET /nile-dashboard)</span><i>→</i><span>Get Dashboard Data (Postgres, one read-only query: KPIs vs previous period, trends, categories, products, regions, segments, status, returns, AI status)</span><i>→</i><span>Respond Dashboard</span></div></div>
+    <div class="card"><h3>05 Dashboard Data</h3><p>Feeds the Dashboard page from the approved views. The period buttons send <b>range=7d, 30d, 3m or all</b>; every figure and chart follows that period, with trends by day (7 and 30 days), week (3 months) or month (all time). It also counts orders that are still pending or shipped, flags partial weeks and months, and reports the AI analysis status of returns. A second read-only query adds the AI assistant's usage and cost per day (daily totals only, counted back from today). The page can export the result as an Excel file or a PDF report.</p>
+      <div class="chain"><span>Dashboard Webhook (GET /nile-dashboard)</span><i>→</i><span>Get Dashboard Data (Postgres, one read-only query: KPIs vs previous period, trends, categories, products, regions, segments, status, returns, AI status)</span><i>→</i><span>Get AI Usage (Postgres, daily AI usage and cost)</span><i>→</i><span>Respond Dashboard</span></div></div>
   </div>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
@@ -653,6 +669,37 @@ function renderDash(d){
     rows.forEach(x=>{if(!iss.includes(x.issue))iss.push(x.issue)});
     draw('c-aicat',{type:'bar',data:{labels:cats,datasets:iss.map((i,n)=>({label:pretty(i),backgroundColor:COLORS[n%COLORS.length],data:cats.map(c=>{const r=rows.find(x=>x.category===c&&x.issue===i);return r?r.count:0}),datalabels:{display:c=>c.dataset.data[c.dataIndex]>0,color:'#fff',font:{weight:'bold',size:10},formatter:v=>NUM(v)}}))},options:{maintainAspectRatio:false,plugins:{legend:{position:'bottom'},tooltip:{mode:'index'}},scales:{x:{stacked:true},y:{stacked:true,beginAtZero:true}}}});
   }else noData('c-aicat',old?'Update workflow 05 to see issues by category.':'No validated AI insights for returns in this period.');
+  renderAIUsage(d.ai_usage);
+}
+const USD=v=>{v=Number(v||0);return v===0?'0 USD':(v<0.01?v.toFixed(4):v<1?v.toFixed(3):v.toFixed(2))+' USD'};
+function renderAIUsage(u){
+  const msg=$('aiu-msg'); msg.textContent='';
+  const set=(id,t)=>{$(id).textContent=t};
+  if(!u||!u.totals){
+    ['aiu-q','aiu-cost','aiu-avg','aiu-time'].forEach(i=>set(i,'–')); set('aiu-split',''); set('aiu-tok','');
+    msg.textContent='AI usage figures are not available yet. In Supabase, run database/11_ai_cost_dashboard.sql, then press Refresh.';
+    noData('c-aicost','AI usage figures are not available yet.'); return;
+  }
+  const t=u.totals, q=Number(t.questions||0);
+  set('aiu-q',NUM(q)); set('aiu-split',q?`Groq ${NUM(t.groq)} · Gemini backup ${NUM(t.gemini)}`:'No questions in this period');
+  set('aiu-cost',USD(t.cost_usd));
+  set('aiu-avg',t.avg_cost_per_question!=null?USD(t.avg_cost_per_question):'–');
+  set('aiu-tok',q?`About ${NUM(Math.round(t.input_tokens/q))} input and ${NUM(Math.round(t.output_tokens/q))} output tokens`:'');
+  set('aiu-time',t.avg_response_ms!=null?(t.avg_response_ms/1000).toFixed(1)+' s':'–');
+  const pr=(u.prices||[]).map(p=>`${String(p.model).replace(/^(models\/|openai\/)/,'')} ${p.input_usd_per_m} / ${p.output_usd_per_m}`).join(', ');
+  $('aiucap').textContent=`${fmtD(u.from)} to ${fmtD(u.to)}${u.first_day?` (tracking started ${fmtD(u.first_day)})`:''}. Cost in USD at paid list prices${pr?' (USD per million input / output tokens: '+pr+')':''}, split by the AI that answered.`;
+  const days=u.days||[];
+  if(!q||!days.length){noData('c-aicost','No AI questions in this period yet.');return}
+  const labels=days.map(x=>new Date(x.day+'T00:00:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'short',timeZone:'UTC'}));
+  const anyGem=days.some(x=>Number(x.gemini_cost_usd)>0);
+  const sets=[{type:'bar',label:'Groq',data:days.map(x=>Number(x.groq_cost_usd)),backgroundColor:'#0f6b73',stack:'c',yAxisID:'y',order:2}];
+  if(anyGem) sets.push({type:'bar',label:'Gemini backup',data:days.map(x=>Number(x.gemini_cost_usd)),backgroundColor:'#d9a441',stack:'c',yAxisID:'y',order:2});
+  sets.push({type:'line',label:'Questions',data:days.map(x=>Number(x.questions)),borderColor:'#5d7378',backgroundColor:'#5d7378',pointRadius:3,borderWidth:2,cubicInterpolationMode:'monotone',yAxisID:'y1',order:1,
+    datalabels:{display:c=>days.length<=31&&c.dataset.data[c.dataIndex]>0,align:'top',anchor:'end',...LBL,color:'#5d7378',formatter:v=>NUM(v)}});
+  draw('c-aicost',{data:{labels,datasets:sets},options:{maintainAspectRatio:false,layout:{padding:{top:22}},interaction:{mode:'index',intersect:false},
+    plugins:{legend:{position:'bottom'},tooltip:{callbacks:{label:c=>c.dataset.label==='Questions'?' Questions: '+NUM(c.raw):' '+c.dataset.label+': '+USD(c.raw)}}},
+    scales:{x:{stacked:true,grid:{display:false}},y:{stacked:true,beginAtZero:true,title:{display:true,text:'Cost (USD)'},ticks:{callback:v=>Number(v).toFixed(Number(v)<0.01?4:3)}},
+      y1:{position:'right',beginAtZero:true,grid:{display:false},title:{display:true,text:'Questions'},ticks:{precision:0}}}}});
 }
 $('dref').onclick=loadDash;
 
@@ -685,6 +732,8 @@ $('dxls').onclick=async()=>{
     add('Return rate by product',[['Product','Order lines sold','Lines returned','Return rate %'],...(d.return_rate_by_product||[]).map(x=>[x.product_name,x.items,x.returned,x.rate])]);
     const cov=d.ai_coverage||{};
     add('AI analysis status',[['Measure','Value'],['Returns in period',cov.total_returns??null],['Returns with validated AI insights',cov.with_insights??null],['Returns without AI results',cov.total_returns!=null?cov.total_returns-(cov.with_insights||0):null],['Validated insight mentions',(d.ai_issues||[]).reduce((a,x)=>a+Number(x.count||0),0)],...((d.ai_issues||[]).length?[[],['Issue','Mentions','Avg confidence'],...d.ai_issues.map(x=>[pretty(x.issue),x.count,x.confidence])]:[])]);
+    const u=d.ai_usage;
+    if(u&&u.totals){const t=u.totals;add('AI usage',[['AI assistant usage and cost (live, counts back from today)'],['Period',u.from+' to '+u.to],['Tracking started',u.first_day||''],['Cost basis','Paid list prices in USD; Groq free tier pays 0 USD. Tokens are estimated.'],[],['Measure','Value'],['Questions answered',t.questions],['Answered by Groq',t.groq],['Answered by Gemini backup',t.gemini],['AI cost (USD)',t.cost_usd],['Average cost per question (USD)',t.avg_cost_per_question],['Input tokens',t.input_tokens],['Output tokens',t.output_tokens],['Average answer time (seconds)',t.avg_response_ms!=null?Math.round(t.avg_response_ms/100)/10:null],[],['Day','Questions','Groq','Gemini','Cost (USD)','Groq cost (USD)','Gemini cost (USD)','Input tokens','Output tokens','Avg answer time (ms)'],...(u.days||[]).map(x=>[x.day,x.questions,x.groq,x.gemini,x.cost_usd,x.groq_cost_usd,x.gemini_cost_usd,x.input_tokens,x.output_tokens,x.avg_response_ms])])}
     XLSX.writeFile(wb,`Nile_Mart_Dashboard_${d.range}_${new Date().toLocaleDateString('en-CA',{timeZone:'Africa/Cairo'})}.xlsx`);
   }catch(e){$('dmsg').innerHTML='<div class="msgbox err">'+esc('The Excel file could not be created: '+e.message)+'</div>'}
   b.disabled=false; b.textContent='Download Excel';
